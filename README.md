@@ -36,6 +36,10 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 - **English, Dutch, French and German**, following your phone's language
 - **Ctrl look**, shared by every Ctrl app: dark and light, following your phone's dark theme setting, one accent colour per app (CordCtrl's is stone, or your wallpaper's), your phone's own fonts; landscape, tablet and foldable layouts
 
+## Screenshots
+
+<p><img src=".github/assets/screenshots/1-servers.png" width="200" alt=""> <img src=".github/assets/screenshots/2-channel.png" width="200" alt=""> <img src=".github/assets/screenshots/3-server-channels.png" width="200" alt=""> <img src=".github/assets/screenshots/4-embeds-and-reactions.png" width="200" alt=""></p>
+
 ## Requirements
 
 - Android 15 or newer, on a 64-bit ARM phone (nearly every phone from the last several years)
