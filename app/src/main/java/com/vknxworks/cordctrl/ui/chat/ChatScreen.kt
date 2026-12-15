@@ -75,6 +75,7 @@ import com.vknxworks.cordctrl.ui.components.MessageView
 import com.vknxworks.cordctrl.ui.components.PillButton
 import com.vknxworks.cordctrl.ui.components.SheetAction
 import com.vknxworks.cordctrl.ui.humanize
+import com.vknxworks.cordctrl.ui.nav.ChatRoute
 import com.vknxworks.cordctrl.ui.nav.CommandsRoute
 import com.vknxworks.cordctrl.ui.nav.ForumRoute
 import com.vknxworks.cordctrl.ui.nav.LocalNavigator
@@ -140,7 +141,8 @@ fun ChatScreen(channel: Long, around: Long) {
                 }
             }.onFailure {
                 ctx.toast(ctx.humanize(it))
-                nav.back()
+                // Not a tap on Back: leave this screen even while it's still arriving.
+                nav.nav.popBackStack()
             }
         }
         Column(Modifier.fillMaxSize().statusBarsPadding()) { LoadingView() }
@@ -148,8 +150,8 @@ fun ChatScreen(channel: Long, around: Long) {
     }
     if (ch.isThreadOnly()) {
         LaunchedEffect(channel) {
-            nav.back()
-            nav.navigate(ForumRoute(channel))
+            // Forums and media channels have no chat: their posts open in place of it.
+            nav.nav.navigate(ForumRoute(channel)) { popUpTo<ChatRoute> { inclusive = true } }
         }
         return
     }

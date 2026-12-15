@@ -1,6 +1,7 @@
 package com.vknxworks.cordctrl.ui.nav
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 
@@ -9,8 +10,17 @@ class Navigator(val nav: NavHostController, private val selectTab: (String) -> U
 
     fun navigate(route: Any) = nav.navigate(route) { launchSingleTop = true }
 
+    /**
+     * Back from a pushed screen. Ignored while a navigation is still running (a quick second Back arrives while the
+     * previous screen animates out) and on the root screen: popping the root left an empty NavHost (a blank screen).
+     */
     fun back() {
-        nav.popBackStack()
+        if (shouldPop(nav.previousBackStackEntry != null, nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)) nav.popBackStack()
+    }
+
+    companion object {
+        /** Whether Back may pop: there is a screen under this one, and this one has finished arriving. */
+        fun shouldPop(hasPrevious: Boolean, currentResumed: Boolean): Boolean = hasPrevious && currentResumed
     }
 
     /**

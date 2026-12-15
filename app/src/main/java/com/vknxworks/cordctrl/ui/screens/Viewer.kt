@@ -101,7 +101,7 @@ fun ViewerScreen(r: ViewerRoute) {
         }
     }
     if (items.isEmpty()) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { nav.back() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { nav.nav.popBackStack() }
         return
     }
     val pager = rememberPagerState(initialPage = start) { items.size }
