@@ -4,6 +4,20 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.1 (2026-12-15)
+
+### Fixed
+- **With Android's notification permission refused, CordCtrl no longer keeps its background connection running** (it's only there for notifications); it starts again once you allow notifications. Refused, the permission is no longer asked at every start: turn **Notifications** on in Settings to be asked again (or to open Android's notification settings for CordCtrl).
+- **discord.com/channels/@me links** open your Messages.
+- **Notifications and links opened while Android had closed CordCtrl in the background now open what they point at** (CordCtrl used to come back on its last screen).
+- A quick double tap on Back (or Back while a screen is still closing) no longer leaves an empty screen.
+- **Sideways**, the screens keep clear of the navigation buttons and the camera cutout.
+- With large text or display size, the tab bar no longer squeezes a tab out of sight; the label of the current tab gives way instead.
+- Android's web view is asked for its user agent once instead of for every request.
+
+### Changed
+- The floating tab bar sits 16 dp lower, closer to the bottom edge, as in every Ctrl app.
+
 ## v0.1.0 (2026-12-15)
 
 The first Android version of CordCtrl, the Ctrl series' unofficial, native Discord client (until now only on Linux phones).

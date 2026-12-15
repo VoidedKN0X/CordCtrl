@@ -106,7 +106,10 @@ class AppContainer(val context: Context) {
     }
 
     /** The web view's own user agent (Discord sees it at sign-in; CordCtrl then presents the same). */
-    fun userAgent(): String = settings.settings.value.userAgent.ifEmpty { runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull() ?: ClientInfo.FALLBACK_UA }
+    fun userAgent(): String = settings.settings.value.userAgent.ifEmpty { defaultUa }
+
+    /** Asked of Android's WebView once per process, not for every request (loading WebView isn't free). */
+    private val defaultUa: String by lazy { runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull() ?: ClientInfo.FALLBACK_UA }
 
     /** Discord's locale code for the phone's language. */
     fun locale(): String {
@@ -193,7 +196,9 @@ class AppContainer(val context: Context) {
     }
 
     /** Whether CordCtrl keeps its connection while you're away. */
-    fun keepsRunning(s: AppSettings = settings.settings.value): Boolean = s.background && s.notifications && account.signedIn
+    fun keepsRunning(s: AppSettings = settings.settings.value): Boolean =
+        // Notifications are what the connection is kept for: with Android's notification permission refused, it isn't.
+        s.background && s.notifications && account.signedIn && notifier.allowed()
 
     /** Starts or stops the background service to match the settings (after the saved settings are read). */
     fun applyBackground() {

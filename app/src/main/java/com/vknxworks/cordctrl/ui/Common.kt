@@ -251,6 +251,8 @@ fun discordTarget(link: String): String? {
     if (parts.firstOrNull() == "channels") {
         parts.getOrNull(2)?.toLongOrNull()?.let { c -> return "channel/$c" + (parts.getOrNull(3)?.toLongOrNull()?.let { "/$it" } ?: "") }
         parts.getOrNull(1)?.toLongOrNull()?.let { return "guild/$it" }
+        // discord.com/channels/@me (the DM list, what "Open Discord" links point at).
+        if (parts.getOrNull(1) == "@me") return "dms"
     }
     if (parts.firstOrNull() == "users") parts.getOrNull(1)?.toLongOrNull()?.let { return "profile/$it" }
     return null

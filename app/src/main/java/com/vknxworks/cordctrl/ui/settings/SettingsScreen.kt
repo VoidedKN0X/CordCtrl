@@ -1,5 +1,14 @@
 package com.vknxworks.cordctrl.ui.settings
 
+import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,7 +89,28 @@ fun SettingsScreen() {
             }
 
             Group(stringResource(R.string.notifications), footer = stringResource(R.string.notifications_footer)) {
-                GroupSwitch(stringResource(R.string.notifications), checked = settings.notifications, icon = Icons.Outlined.NotificationsNone) { on -> set(true) { it.copy(notifications = on) } }
+                // On only when Android lets CordCtrl notify too; turning it on asks for that (or, refused for good,
+                // opens CordCtrl's notification settings in Android).
+                val activity = LocalActivity.current
+                var allowed by remember { mutableStateOf(c.notifier.allowed()) }
+                LifecycleResumeEffect(Unit) {
+                    allowed = c.notifier.allowed()
+                    onPauseOrDispose { }
+                }
+                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                    allowed = ok
+                    if (ok) set(true) { it.copy(notifications = true) }
+                    else if (activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == false) {
+                        AppLock.expectReturn()
+                        runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                    }
+                }
+                GroupSwitch(stringResource(R.string.notifications), checked = settings.notifications && allowed, icon = Icons.Outlined.NotificationsNone) { on ->
+                    if (on && !allowed) {
+                        AppLock.expectReturn()
+                        ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else set(true) { it.copy(notifications = on) }
+                }
                 GroupSwitch(stringResource(R.string.show_message_text), stringResource(R.string.show_message_text_sub), checked = settings.notificationText, icon = Icons.Outlined.Visibility) { on -> set { it.copy(notificationText = on) } }
                 GroupSwitch(stringResource(R.string.run_in_background), stringResource(R.string.run_in_background_sub), checked = settings.background, icon = Icons.Outlined.Sync) { on -> set(true) { it.copy(background = on) } }
                 if (s != null) GroupRow(stringResource(R.string.dm_notifications), icon = Icons.AutoMirrored.Outlined.Chat, showChevron = true, onClick = { nav.navigate(NotifyGuildRoute(0)) })

@@ -27,6 +27,8 @@ import com.vknxworks.cordctrl.ui.nav.AppRoot
 import com.vknxworks.cordctrl.ui.nav.OpenRequests
 import com.vknxworks.cordctrl.ui.theme.CordCtrlTheme
 
+private const val KEY_HANDLED = "handled_intents"
+
 class MainActivity : ComponentActivity() {
 
     override fun onResume() {
@@ -34,6 +36,28 @@ class MainActivity : ComponentActivity() {
         // The lock's time-away check (side trips such as a file picker end here).
         val c = container
         AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
+        // The notification permission may have changed in Android's settings: the background connection follows it.
+        c.applyBackground()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        container.applyBackground()
+    }
+
+    /**
+     * The intents already taken, kept across process death: Android brings back a task whose process was killed
+     * with the intent that reopened it (a notification, a discord:// link) as the activity's own, so it must open,
+     * while an intent already taken, handed back again after a restart, must not open twice.
+     */
+    private var handled: List<String> = emptyList()
+
+    private fun intentKey(i: Intent): String = listOf(i.action, i.dataString, i.getStringExtra(EXTRA_TARGET)).joinToString("|")
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED, ArrayList(handled))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -44,6 +68,7 @@ class MainActivity : ComponentActivity() {
     /** What a notification, launcher shortcut, discord:// link (or, in debug builds, a test) asked to open. */
     private fun take(intent: Intent?) {
         intent ?: return
+        handled = (handled - intentKey(intent) + intentKey(intent)).takeLast(10)
         val target = when (intent.action) {
             ACTION_OPEN -> intent.getStringExtra(EXTRA_TARGET)
             Intent.ACTION_VIEW -> intent.data?.toString()?.takeIf { it.startsWith("discord:") }?.let { discordTarget(it) }
@@ -71,7 +96,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val c = container
-        if (savedInstanceState == null) take(intent)
+        handled = savedInstanceState?.getStringArrayList(KEY_HANDLED).orEmpty()
+        if (savedInstanceState == null || intent.action != null && intentKey(intent) !in handled) take(intent)
         c.ensureSession()
         enableEdgeToEdge()
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
@@ -98,8 +124,13 @@ class MainActivity : ComponentActivity() {
                 setRecentsScreenshotEnabled(!blankRecents)
             }
             // Notifications are asked for once you're signed in (they're what the background connection is for).
+            // Asked once by itself: refused, it's asked again only from Settings > Notifications (no prompt at every start).
             LaunchedEffect(session != null, settings.notifications) {
-                if (session != null && settings.notifications && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                val prefs = getSharedPreferences("ui", MODE_PRIVATE)
+                if (session != null && settings.notifications && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                    !prefs.getBoolean("asked_notifications", false)
+                ) {
+                    prefs.edit().putBoolean("asked_notifications", true).apply()
                     AppLock.expectReturn()
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
                 }
