@@ -1,0 +1,142 @@
+package com.vknxworks.cordctrl
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.cordctrl.ui.discordTarget
+import com.vknxworks.cordctrl.ui.lock.AppLock
+import com.vknxworks.cordctrl.ui.lock.AppLockGate
+import com.vknxworks.cordctrl.ui.lock.GuardWindow
+import com.vknxworks.cordctrl.ui.lock.lockCovering
+import com.vknxworks.cordctrl.ui.nav.AppRoot
+import com.vknxworks.cordctrl.ui.nav.OpenRequests
+import com.vknxworks.cordctrl.ui.theme.CordCtrlTheme
+
+class MainActivity : ComponentActivity() {
+
+    override fun onResume() {
+        super.onResume()
+        // The lock's time-away check (side trips such as a file picker end here).
+        val c = container
+        AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    /** What a notification, launcher shortcut, discord:// link (or, in debug builds, a test) asked to open. */
+    private fun take(intent: Intent?) {
+        intent ?: return
+        val target = when (intent.action) {
+            ACTION_OPEN -> intent.getStringExtra(EXTRA_TARGET)
+            Intent.ACTION_VIEW -> intent.data?.toString()?.takeIf { it.startsWith("discord:") }?.let { discordTarget(it) }
+            else -> null
+        }
+        if (BuildConfig.DEBUG) debugHooks(intent)
+        // Once only, also after the activity is recreated.
+        intent.action = null
+        if (target != null) OpenRequests.pending.value = target
+    }
+
+    /**
+     * Debug builds only (never in a release: BuildConfig.DEBUG is false there and this goes): talk to a local stand-in
+     * of Discord for testing without an account, `--es mock http://127.0.0.1:<port> --es token <its test token>`.
+     */
+    private fun debugHooks(intent: Intent) {
+        val mock = intent.getStringExtra("mock")
+        if (mock != null) {
+            val c = container
+            c.useTestEndpoint(mock.takeIf { it.isNotEmpty() })
+            intent.getStringExtra("token")?.let { c.signedIn(it, null) }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val c = container
+        if (savedInstanceState == null) take(intent)
+        c.ensureSession()
+        enableEdgeToEdge()
+        // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val firstFrame = FirstFrameGate(this)
+        setContent {
+            val dark = isSystemInDarkTheme()
+            DisposableEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose { }
+            }
+            val loaded by c.settings.loaded.collectAsStateWithLifecycle()
+            val settings by c.settings.settings.collectAsStateWithLifecycle()
+            val session by c.session.collectAsStateWithLifecycle()
+            SideEffect { if (loaded) firstFrame.ready = true }
+            // "Hide in screenshots": FLAG_SECURE. Always on while the lock screen or a PIN screen shows.
+            val secure = !loaded || settings.hideScreenshots || lockCovering(c.vault)
+            // "Hide in recent apps": a blank Recents card. Always with the app lock on.
+            val blankRecents = settings.hideRecents || c.vault.enabled
+            GuardWindow(lockCovering(c.vault), sensitive = true)
+            LaunchedEffect(secure, blankRecents) {
+                if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                setRecentsScreenshotEnabled(!blankRecents)
+            }
+            // Notifications are asked for once you're signed in (they're what the background connection is for).
+            LaunchedEffect(session != null, settings.notifications) {
+                if (session != null && settings.notifications && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    AppLock.expectReturn()
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                }
+            }
+            CordCtrlTheme(dark) {
+                AppLockGate { AppRoot() }
+            }
+        }
+    }
+
+    companion object {
+        const val ACTION_OPEN = "com.vknxworks.cordctrl.OPEN"
+        const val EXTRA_TARGET = "target"
+    }
+}
+
+/**
+ * Holds back the window's first frame until the saved settings have been applied, so the app doesn't flash its
+ * default settings first. After [MAX_WAIT_MS] the frame is drawn regardless.
+ */
+internal class FirstFrameGate(activity: ComponentActivity) {
+    @Volatile
+    var ready = false
+
+    init {
+        val content: View = activity.findViewById(android.R.id.content)
+        val started = SystemClock.uptimeMillis()
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready && SystemClock.uptimeMillis() - started < MAX_WAIT_MS) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+    }
+
+    private companion object {
+        const val MAX_WAIT_MS = 500L
+    }
+}

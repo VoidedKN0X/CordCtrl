@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press on CordCtrl's icon: Messages and Mentions (the Linux app's desktop actions). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="dms" android:enabled="true" android:icon="@drawable/ic_shortcut_chat" android:shortcutShortLabel="@string/tab_messages">
+        <intent android:action="com.vknxworks.cordctrl.OPEN" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.cordctrl.MainActivity">
+            <extra android:name="target" android:value="dms" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="mentions" android:enabled="true" android:icon="@drawable/ic_shortcut_at" android:shortcutShortLabel="@string/tab_mentions">
+        <intent android:action="com.vknxworks.cordctrl.OPEN" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.cordctrl.MainActivity">
+            <extra android:name="target" android:value="mentions" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,264 @@
+package com.vknxworks.cordctrl
+
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebSettings
+import android.widget.Toast
+import com.vknxworks.cordctrl.data.Account
+import com.vknxworks.cordctrl.data.Images
+import com.vknxworks.cordctrl.data.Session
+import com.vknxworks.cordctrl.data.crypto.DataKeyStore
+import com.vknxworks.cordctrl.data.crypto.KeystoreWrapper
+import com.vknxworks.cordctrl.data.discord.BuildNumber
+import com.vknxworks.cordctrl.data.discord.Captcha
+import com.vknxworks.cordctrl.data.discord.ClientInfo
+import com.vknxworks.cordctrl.data.discord.EmojiTable
+import com.vknxworks.cordctrl.data.discord.Endpoints
+import com.vknxworks.cordctrl.data.discord.Rest
+import com.vknxworks.cordctrl.data.lock.LockVault
+import com.vknxworks.cordctrl.data.settings.AppSettings
+import com.vknxworks.cordctrl.data.settings.SettingsRepository
+import com.vknxworks.cordctrl.notify.BackgroundService
+import com.vknxworks.cordctrl.notify.Notifier
+import com.vknxworks.cordctrl.ui.lock.AppLock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.time.ZoneId
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/** Manual dependency container; one per process. */
+class AppContainer(val context: Context) {
+    /** Work that outlives a screen. A failure there must never close the app, so it's dropped here instead. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ -> })
+    val mainHandler = Handler(Looper.getMainLooper())
+
+    val settings = SettingsRepository(context, appScope)
+
+    /** The key the Discord sign-in is sealed with at rest. */
+    private val dataKeys = DataKeyStore(context.filesDir, KeystoreWrapper("cordctrl_data_at_rest"))
+    val account = Account(context.filesDir, dataKeys)
+
+    /** The app lock's PIN and fingerprint key (the shared Ctrl series lock). */
+    val vault = LockVault(context, "cordctrl")
+
+    /** One HTTP client for everything (its connections and threads are shared). */
+    val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+
+    val images = Images(context, { http }, { userAgent() })
+    val notifier = Notifier(context, this)
+    val emoji: EmojiTable by lazy { context.assets.open("emoji.tsv").use { EmojiTable.load(it) } }
+
+    /** Where Discord is: Discord itself, or (debug builds only) a local test stand-in. */
+    @Volatile
+    var endpoints: Endpoints = Endpoints()
+        private set
+
+    /** The signed-in session, or null. */
+    val session = MutableStateFlow<Session?>(null)
+
+    /** A CAPTCHA waiting for you to solve it (shown by the main screen). */
+    val captcha = MutableStateFlow<Pair<Captcha, CompletableDeferred<String?>>?>(null)
+
+    /** Short messages for you (toasts). */
+    fun toast(text: String) {
+        mainHandler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+    }
+
+    private var foreground = false
+    private var pauseJob: Job? = null
+
+    init {
+        AppLock.onLocked = { vault.close() }
+        // The network came back (or changed): check the Gateway connection at once instead of waiting for the next
+        // heartbeat (Linux: GNetworkMonitor).
+        runCatching {
+            context.getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    mainHandler.post { session.value?.check() }
+                }
+            })
+        }
+        if (BuildConfig.DEBUG) {
+            // Debug builds only: the local test stand-in of Discord (see MainActivity), remembered across starts.
+            context.getSharedPreferences("debug", Context.MODE_PRIVATE).getString("mock", null)?.let { endpoints = Endpoints.local(it) }
+        }
+    }
+
+    /** Debug builds only: talk to a local stand-in of Discord at [base] instead (never in release builds). */
+    fun useTestEndpoint(base: String?) {
+        if (!BuildConfig.DEBUG) return
+        context.getSharedPreferences("debug", Context.MODE_PRIVATE).edit().putString("mock", base).apply()
+        endpoints = if (base != null) Endpoints.local(base) else Endpoints()
+    }
+
+    /** The web view's own user agent (Discord sees it at sign-in; CordCtrl then presents the same). */
+    fun userAgent(): String = settings.settings.value.userAgent.ifEmpty { runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull() ?: ClientInfo.FALLBACK_UA }
+
+    /** Discord's locale code for the phone's language. */
+    fun locale(): String {
+        val l = Locale.getDefault()
+        return when (l.language) {
+            "nl" -> "nl"
+            "fr" -> "fr"
+            "de" -> "de"
+            "en" -> if (l.country == "GB") "en-GB" else "en-US"
+            else -> "en-US"
+        }
+    }
+
+    private fun clientInfo() = ClientInfo(userAgent(), locale(), settings.settings.value.buildNumber.takeIf { it > 0 } ?: ClientInfo.FALLBACK_BUILD)
+
+    /** A REST client without a token (QR sign-in). */
+    fun anonymousRest() = Rest(endpoints, clientInfo(), "", locale(), ZoneId.systemDefault().id, http)
+
+    /** Starts the session when signed in and none runs yet (main thread). */
+    fun ensureSession(): Session? {
+        session.value?.let { return it }
+        val token = account.token() ?: return null
+        val s = Session(this, token, clientInfo(), locale(), ZoneId.systemDefault().id)
+        session.value = s
+        if (!foreground && !keepsRunning()) s.pause()
+        appScope.launch { images.trimDisk() }
+        return s
+    }
+
+    /** After a sign-in: keep the token, connect, show the tabs. */
+    fun signedIn(token: String, userAgent: String?): Boolean {
+        if (!account.save(token)) return false
+        if (userAgent != null) appScope.launch { settings.update { it.copy(userAgent = userAgent) } }
+        session.value?.stop()
+        session.value = null
+        ensureSession()
+        applyBackground()
+        return true
+    }
+
+    /** Discord said the token isn't valid any more. */
+    fun onSignedOutByDiscord() {
+        account.forget()
+        notifier.withdrawAll()
+        session.value = null
+        applyBackground()
+        toast(context.getString(R.string.signed_out_by_discord))
+    }
+
+    /** Signs out: Discord revokes the token, then everything about the account goes from this phone. */
+    suspend fun signOut() {
+        withContext(Dispatchers.Main) {
+            session.value?.signOut()
+            session.value = null
+            account.forget()
+            notifier.withdrawAll()
+        }
+        withContext(Dispatchers.IO) { images.clear() }
+        settings.update { it.copy(userAgent = "") }
+        applyBackground()
+    }
+
+    /**
+     * "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so the lock goes, you're
+     * signed out of Discord on this phone and its cached pictures are deleted (as CordCtrl for Linux does).
+     */
+    suspend fun forgetEverything() {
+        runCatching { signOut() }
+        vault.disable()
+        AppLock.markUnlocked()
+    }
+
+    suspend fun enableLock(pin: String) {
+        AppLock.markUnlocked()
+        withContext(Dispatchers.Default) { vault.setUp(pin) }
+    }
+
+    fun disableLock() {
+        vault.disable()
+    }
+
+    fun onUnlocked() {
+        AppLock.markUnlocked()
+    }
+
+    /** Whether CordCtrl keeps its connection while you're away. */
+    fun keepsRunning(s: AppSettings = settings.settings.value): Boolean = s.background && s.notifications && account.signedIn
+
+    /** Starts or stops the background service to match the settings (after the saved settings are read). */
+    fun applyBackground() {
+        appScope.launch {
+            settings.loaded.first { it }
+            val intent = Intent(context, BackgroundService::class.java)
+            withContext(Dispatchers.Main) {
+                if (keepsRunning()) {
+                    runCatching { context.startForegroundService(intent) }
+                    session.value?.resume()
+                } else {
+                    runCatching { context.stopService(intent) }
+                    if (!foreground) session.value?.pause()
+                }
+            }
+        }
+    }
+
+    /** CordCtrl came to the front (or left it). Without background mode the connection closes a minute after you leave. */
+    fun onForeground(visible: Boolean) {
+        foreground = visible
+        pauseJob?.cancel()
+        if (visible) {
+            ensureSession()?.let {
+                it.resume()
+                it.check()
+                it.windowState(true)
+            }
+            return
+        }
+        session.value?.windowState(false)
+        if (!keepsRunning()) pauseJob = appScope.launch(Dispatchers.Main) {
+            delay(60_000)
+            if (!foreground && !keepsRunning()) session.value?.pause()
+        }
+    }
+
+    /** Shows the CAPTCHA to you; the answer, or null when it can't be shown (CordCtrl isn't on screen) or was closed. */
+    suspend fun solveCaptcha(c: Captcha): String? {
+        if (!foreground) return null
+        val d = CompletableDeferred<String?>()
+        captcha.value = c to d
+        return try {
+            d.await()
+        } finally {
+            if (captcha.value?.second === d) captcha.value = null
+        }
+    }
+
+    /** Learns the web client's current build number the way a browser gets it (the app page and its scripts). */
+    suspend fun discoverBuildNumber(rest: Rest): Int? = withContext(Dispatchers.IO) {
+        fun get(url: String): String? = runCatching {
+            http.newCall(Request.Builder().url(url).header("User-Agent", rest.info.userAgent).header("Accept-Language", "en-US,en;q=0.9").build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
+        }.getOrNull()
+        val web = rest.ep.web
+        val html = get("$web/app") ?: return@withContext null
+        BuildNumber.findIn(html)?.let { return@withContext it }
+        // The build number usually sits in one of the last scripts.
+        for (src in BuildNumber.scriptsIn(html).reversed().take(12)) {
+            val js = get(if (src.startsWith("http")) src else "$web$src") ?: continue
+            BuildNumber.findIn(js)?.let { return@withContext it }
+        }
+        null
+    }
+}
+
+val Context.container: AppContainer
+    get() = (applicationContext as CordCtrlApp).container

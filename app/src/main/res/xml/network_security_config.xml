@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discord is only ever reached over HTTPS/WSS with the system's certificate authorities. No cleartext, no
+     user-installed CAs. (Debug builds also allow plain HTTP to 127.0.0.1, for the local test stand-in of Discord.) -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

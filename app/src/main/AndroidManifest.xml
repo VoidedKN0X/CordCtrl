@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Discord (discord.com, its Gateway, CDN and media proxy) and nothing else: no analytics, no other servers. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Reconnects at once when the phone gets a network back, and "Load pictures: not on mobile data". -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Notifications for messages your Discord settings say should notify; asked for after you sign in. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Run in the background" (on by default, like CordCtrl for Linux): Discord has no push service for other apps,
+         so CordCtrl keeps its own Gateway connection open, which Android only allows from a foreground service. This
+         is the type for uses that fit none of Android's ready-made ones. Off: no service at all. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- After a restart, the background connection comes back while "Run in the background" is on (the Linux app's
+         autostart at login). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Fingerprint unlock for the app lock: lets CordCtrl ask Android for its own fingerprint prompt and check
+         whether the phone has a strong fingerprint sensor. Without it the fingerprint option never shows. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <!-- Hides other apps' floating windows over the lock and PIN screens, the sign-in page and destructive
+         confirmations only. Install-time permission, no prompt. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
+    <!-- intentMatchingFlags (Android 16+): other apps can only start CordCtrl with an intent that matches its
+         filters (the launcher, its shortcuts and discord:// links). -->
+    <application
+        android:name=".CordCtrlApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="true"
+        android:intentMatchingFlags="enforceIntentFilter"
+        android:icon="@mipmap/ic_launcher"
+        android:localeConfig="@xml/locales_config"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CordCtrl">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- discord:// links from other apps (discord://-/channels/<server>/<channel>), as CordCtrl for Linux opens
+                 them. They only open a page of CordCtrl. Web links to discord.com stay with the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="discord" />
+            </intent-filter>
+            <!-- The launcher shortcuts' action (res/xml/shortcuts.xml: Messages, Mentions), so they match a filter. -->
+            <intent-filter>
+                <action android:name="com.vknxworks.cordctrl.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- "Run in the background": the Gateway connection for notifications. Only runs while that switch and
+             notifications are on and you're signed in. Never exported. -->
+        <service
+            android:name=".notify.BackgroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the user's own Discord Gateway connection open for message notifications, as Discord offers no push service to third-party apps" />
+        </service>
+
+        <!-- After the phone restarts (or CordCtrl is updated), the background connection comes back while it's turned
+             on. Only Android itself can send these broadcasts. -->
+        <receiver
+            android:name=".notify.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- "Mark as read" on CordCtrl's own notifications. Never exported. -->
+        <receiver
+            android:name=".notify.ActionReceiver"
+            android:exported="false" />
+
+        <!-- AndroidX's profile installer receiver lets other apps ask CordCtrl to write or skip its ART profile; it
+             isn't needed, so leave it out. -->
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
+
+        <!-- No downloadable emoji font: don't let androidx.emoji2 look one up from a font provider
+             at start-up. Emoji are drawn with the phone's own emoji font instead. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
