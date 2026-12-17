@@ -88,7 +88,8 @@ class Rest(
         override fun loadForRequest(url: HttpUrl): List<Cookie> = store[url.host]?.filter { it.expiresAt > System.currentTimeMillis() && it.matches(url) } ?: emptyList()
     }
 
-    val client: OkHttpClient = base.newBuilder().cookieJar(jar).connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    // Requests with your token never follow a "go to this other address" answer: the token stays with Discord's API.
+    val client: OkHttpClient = base.newBuilder().cookieJar(jar).followRedirects(false).followSslRedirects(false).connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     private val limiter = Limiter()
 
     /** You solve the CAPTCHA (a web view); the answer, or null when closed. */

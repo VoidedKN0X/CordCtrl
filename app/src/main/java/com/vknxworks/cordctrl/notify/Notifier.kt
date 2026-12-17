@@ -90,6 +90,8 @@ class Notifier(private val ctx: Context, private val container: com.vknxworks.co
             .setShowWhen(true)
             .setContentIntent(open("channel/${m.channelId}/${m.id}", m.channelId.hashCode()))
             .addAction(Notification.Action.Builder(null, ctx.getString(R.string.mark_as_read), markRead(m.channelId)).build())
+        // On a locked phone only "New message" shows, not who wrote what (the phone's own setting can hide even that).
+        b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(Notification.Builder(ctx, if (high) CH_MENTIONS else CH_MESSAGES).setSmallIcon(R.drawable.ic_notification).setContentTitle(ctx.getString(R.string.app_name)).setContentText(ctx.getString(R.string.new_message)).build())
         if (hide) {
             b.setContentTitle(ctx.getString(R.string.app_name)).setContentText(ctx.getString(if (kind == Notify.Mention) R.string.new_mention else R.string.new_message))
         } else {

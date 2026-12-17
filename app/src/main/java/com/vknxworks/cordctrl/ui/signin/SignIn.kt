@@ -146,6 +146,7 @@ private fun wipeWebData() {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebSignInScreen() {
+    com.vknxworks.cordctrl.ui.lock.SecretScreen()
     val ctx = LocalContext.current
     val c = ctx.container
     val nav = LocalNavigator.current
@@ -268,6 +269,7 @@ private fun QrImage(text: String) {
 /** QR sign-in: scan the code with the Discord app on another phone and confirm there (Discord's remote auth). */
 @Composable
 fun QrSignInScreen() {
+    com.vknxworks.cordctrl.ui.lock.SecretScreen()
     val ctx = LocalContext.current
     val c = ctx.container
     var step by remember { mutableStateOf<RemoteAuth.Step?>(null) }
