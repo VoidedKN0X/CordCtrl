@@ -12,6 +12,10 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/CordCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p><img src=".github/assets/screenshots/1-servers.png" width="200" alt=""> <img src=".github/assets/screenshots/2-channel.png" width="200" alt=""> <img src=".github/assets/screenshots/3-server-channels.png" width="200" alt=""> <img src=".github/assets/screenshots/4-embeds-and-reactions.png" width="200" alt=""></p>
+
 ## Features
 
 - **Sign in** on Discord's own login page in a web view (CAPTCHAs, two-factor codes and new-location checks are handled by Discord's page), or with a **QR code** scanned by the Discord app on another phone (Discord's remote auth). CordCtrl never sees your password. The sign-in is sealed on the phone with a key in its secure hardware; **Sign out** asks Discord to revoke it and removes everything about the account from the phone
@@ -36,10 +40,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 - **English, Dutch, French and German**, following your phone's language
 - **Ctrl look**, shared by every Ctrl app: dark and light, following your phone's dark theme setting, one accent colour per app (CordCtrl's is stone, or your wallpaper's), your phone's own fonts; landscape, tablet and foldable layouts
 
-## Screenshots
-
-<p><img src=".github/assets/screenshots/1-servers.png" width="200" alt=""> <img src=".github/assets/screenshots/2-channel.png" width="200" alt=""> <img src=".github/assets/screenshots/3-server-channels.png" width="200" alt=""> <img src=".github/assets/screenshots/4-embeds-and-reactions.png" width="200" alt=""></p>
-
 ## Requirements
 
 - Android 15 or newer, on a 64-bit ARM phone (nearly every phone from the last several years)
@@ -58,20 +58,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 - **F-Droid:** adds the [CtrlF-Droid repo](https://voidedkn0x.github.io/CtrlF-Droid/) to F-Droid, Droid-ify or Neo Store, with every Ctrl app and automatic updates.
 
 If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/CordCtrl` in Obtainium by hand.
-
-## Getting started
-
-- **Sign in:** tap **Sign in with Discord** and sign in on Discord's own page (two-factor codes and CAPTCHAs work there as on the website), or **Sign in with a QR code** and scan it with the Discord app on a phone where you're signed in (Settings > Scan QR Code). Allow notifications when Android asks.
-- **Servers:** tap a server for its channels; tap a folder to open it. Long-press a server, channel or DM for Mark as read and its notification settings.
-- **Chat:** long-press a message for reactions, Reply, Edit, Copy, Pin, Mark unread and Delete. Tap the channel name at the top for its topic, pins, threads, search, notification settings and slash commands. Type `@`, `#`, `:` or `/` for suggestions.
-- **Messages:** your DMs; the pencil starts a new one from your friends list.
-- **Mentions:** messages that mention you, newest first.
-
-Your status, Friends, Settings, Sign out and About are behind your picture at the top right of every tab.
-
-## How it talks to Discord
-
-CordCtrl presents itself exactly as Discord's web client does in the web view it signed in with (Android's WebView, i.e. Chrome on Android): the same user agent, client properties (`X-Super-Properties` with the web client's current build number, read from discord.com's app page once a day), `X-Discord-Locale`, `X-Discord-Timezone`, `Origin` and `Referer`, cookies; API v9; the Gateway with zlib-stream compression, the documented capabilities the web client enables, `client_state`, resume after drops and Discord's close codes; subscriptions for the server on screen (member list, typing) and member requests for unknown authors at most once per server per 30 seconds; read states acknowledged when you read; REST rate limits obeyed per bucket (`X-RateLimit-*`, `retry_after`, global limits); CAPTCHAs shown to you in Discord's hCaptcha and answered with the `X-Captcha-*` headers. Nothing runs unless you do something (or to keep the connection alive). There is no push service Discord offers to third-party apps, which is why the background connection exists.
 
 ## Is it safe to install?
 
@@ -108,6 +94,20 @@ No camera, microphone, location, contacts or storage permission. Files you send 
 
 See [Privacy](#privacy) for what happens to your data.
 
+## Getting started
+
+- **Sign in:** tap **Sign in with Discord** and sign in on Discord's own page (two-factor codes and CAPTCHAs work there as on the website), or **Sign in with a QR code** and scan it with the Discord app on a phone where you're signed in (Settings > Scan QR Code). Allow notifications when Android asks.
+- **Servers:** tap a server for its channels; tap a folder to open it. Long-press a server, channel or DM for Mark as read and its notification settings.
+- **Chat:** long-press a message for reactions, Reply, Edit, Copy, Pin, Mark unread and Delete. Tap the channel name at the top for its topic, pins, threads, search, notification settings and slash commands. Type `@`, `#`, `:` or `/` for suggestions.
+- **Messages:** your DMs; the pencil starts a new one from your friends list.
+- **Mentions:** messages that mention you, newest first.
+
+Your status, Friends, Settings, Sign out and About are behind your picture at the top right of every tab.
+
+## How it talks to Discord
+
+CordCtrl presents itself exactly as Discord's web client does in the web view it signed in with (Android's WebView, i.e. Chrome on Android): the same user agent, client properties (`X-Super-Properties` with the web client's current build number, read from discord.com's app page once a day), `X-Discord-Locale`, `X-Discord-Timezone`, `Origin` and `Referer`, cookies; API v9; the Gateway with zlib-stream compression, the documented capabilities the web client enables, `client_state`, resume after drops and Discord's close codes; subscriptions for the server on screen (member list, typing) and member requests for unknown authors at most once per server per 30 seconds; read states acknowledged when you read; REST rate limits obeyed per bucket (`X-RateLimit-*`, `retry_after`, global limits); CAPTCHAs shown to you in Discord's hCaptcha and answered with the `X-Captcha-*` headers. Nothing runs unless you do something (or to keep the connection alive). There is no push service Discord offers to third-party apps, which is why the background connection exists.
+
 ## App lock
 
 Turn it on under **Settings > Privacy and security > App lock** (tap your picture at the top right, then **Settings**). It's off until you turn it on.
@@ -131,6 +131,10 @@ Turn it on under **Settings > Privacy and security > App lock** (tap your pictur
 - Discord sees what the web client would show it: your messages, what you read, your status, the page you're on (as the web app's address), the phone's language and time zone. CordCtrl adds nothing to that and sends none of the web client's analytics reports.
 - CordCtrl is left out of Android's cloud backup and its phone-to-phone transfer.
 - The Support, Report a bug, Source code and Licence links on the You page, and links in messages, open in your browser only when you tap them.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/CordCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## What CordCtrl can't do on Android
 
@@ -237,4 +241,3 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 CordCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VKNXWorks
 
 CordCtrl uses your phone's own fonts; nothing is downloaded. The emoji names come from GitHub's [gemoji](https://github.com/github/gemoji) list (MIT licence). Discord is a trademark of Discord Inc.; CordCtrl is not affiliated with it.
-
