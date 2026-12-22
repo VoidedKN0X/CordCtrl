@@ -1,5 +1,7 @@
 package com.vknxworks.cordctrl.ui.nav
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.offset
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -31,8 +33,6 @@ import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -196,8 +196,10 @@ private fun MainScaffold() {
                                 selected = selected,
                                 onClick = { selectTab(i) },
                                 icon = {
-                                    BadgedBox(badge = { if (top.badge > 0) Badge { Text(if (top.badge > 99) "99+" else top.badge.toString()) } }) {
+                                    Box {
                                         Icon(if (selected) top.selectedIcon else top.icon, contentDescription = top.label)
+                                        // Beside the icon, not on it.
+                                        if (top.badge > 0) com.vknxworks.cordctrl.ui.components.TabCount(top.badge, Modifier.align(Alignment.TopStart).offset(21.dp, (-5).dp).wrapContentWidth(Alignment.Start, unbounded = true))
                                     }
                                 },
                                 label = { Text(top.label, Modifier.padding(horizontal = 8.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },

@@ -17,7 +17,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.vknxworks.cordctrl.ui.discordTarget
 import com.vknxworks.cordctrl.ui.lock.AppLock
 import com.vknxworks.cordctrl.ui.lock.AppLockGate
@@ -26,6 +29,8 @@ import com.vknxworks.cordctrl.ui.lock.lockCovering
 import com.vknxworks.cordctrl.ui.nav.AppRoot
 import com.vknxworks.cordctrl.ui.nav.OpenRequests
 import com.vknxworks.cordctrl.ui.theme.CordCtrlTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private const val KEY_HANDLED = "handled_intents"
 
@@ -52,6 +57,9 @@ class MainActivity : ComponentActivity() {
      * while an intent already taken, handed back again after a restart, must not open twice.
      */
     private var handled: List<String> = emptyList()
+
+    /** The saved sign-in has been read, and the session runs if there is one. */
+    private var accountReady by mutableStateOf(false)
 
     private fun intentKey(i: Intent): String = listOf(i.action, i.dataString, i.getStringExtra(EXTRA_TARGET)).joinToString("|")
 
@@ -98,7 +106,15 @@ class MainActivity : ComponentActivity() {
         val c = container
         handled = savedInstanceState?.getStringArrayList(KEY_HANDLED).orEmpty()
         if (savedInstanceState == null || intent.action != null && intentKey(intent) !in handled) take(intent)
-        c.ensureSession()
+        // The saved sign-in is still being read at a cold start: the pages (which differ signed in and out) wait for it.
+        if (c.accountRead.value) {
+            c.ensureSession()
+            accountReady = true
+        } else lifecycleScope.launch {
+            c.accountRead.first { it }
+            c.ensureSession()
+            accountReady = true
+        }
         enableEdgeToEdge()
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -113,7 +129,7 @@ class MainActivity : ComponentActivity() {
             val loaded by c.settings.loaded.collectAsStateWithLifecycle()
             val settings by c.settings.settings.collectAsStateWithLifecycle()
             val session by c.session.collectAsStateWithLifecycle()
-            SideEffect { if (loaded) firstFrame.ready = true }
+            SideEffect { if (loaded && accountReady) firstFrame.ready = true }
             // "Hide in screenshots": FLAG_SECURE. Always on while the lock screen or a PIN screen shows.
             val secure = !loaded || settings.hideScreenshots || lockCovering(c.vault) || com.vknxworks.cordctrl.ui.lock.SecretScreens.showing > 0
             // "Hide in recent apps": a blank Recents card. Always with the app lock on.
@@ -136,7 +152,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             CordCtrlTheme(dark) {
-                AppLockGate { AppRoot() }
+                AppLockGate { if (accountReady) AppRoot() }
             }
         }
     }

@@ -28,10 +28,13 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -78,11 +81,36 @@ class AppContainer(val context: Context) {
         mainHandler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
     }
 
+    /**
+     * What CordCtrl presents itself as, readable at once: the session starts before the saved settings have been
+     * read, and used to go out with another browser name and build number than the ones saved at sign-in.
+     */
+    private val client = context.getSharedPreferences("client", Context.MODE_PRIVATE)
+
+    /**
+     * The saved sign-in has been read. Opening it asks the phone's security chip, which takes up to a third of a second:
+     * that starts with the process, off the main thread, while the screen is being built.
+     */
+    val accountRead = MutableStateFlow(false)
+
     private var foreground = false
     private var pauseJob: Job? = null
 
     init {
         AppLock.onLocked = { vault.close() }
+        appScope.launch(Dispatchers.IO) {
+            try {
+                account.token()
+            } finally {
+                accountRead.value = true
+            }
+        }
+        appScope.launch {
+            settings.loaded.first { it }
+            settings.settings.map { it.userAgent to it.buildNumber }.distinctUntilChanged().collect { (ua, build) ->
+                client.edit().putString("sign_in_ua", ua).putInt("build", build).apply()
+            }
+        }
         // The network came back (or changed): check the Gateway connection at once instead of waiting for the next
         // heartbeat (Linux: GNetworkMonitor).
         runCatching {
@@ -106,10 +134,18 @@ class AppContainer(val context: Context) {
     }
 
     /** The web view's own user agent (Discord sees it at sign-in; CordCtrl then presents the same). */
-    fun userAgent(): String = settings.settings.value.userAgent.ifEmpty { defaultUa }
+    fun userAgent(): String = client.getString("sign_in_ua", null)?.ifEmpty { null } ?: defaultUa
 
-    /** Asked of Android's WebView once per process, not for every request (loading WebView isn't free). */
-    private val defaultUa: String by lazy { runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull() ?: ClientInfo.FALLBACK_UA }
+    /**
+     * Asked of Android's WebView once per WebView version, and kept: loading WebView held up every start by a good
+     * part of a second.
+     */
+    private val defaultUa: String by lazy {
+        val version = runCatching { android.webkit.WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.longVersionCode}" } }.getOrNull().orEmpty()
+        client.getString("default_ua", null)?.takeIf { it.isNotEmpty() && version.isNotEmpty() && client.getString("default_ua_for", null) == version }
+            ?: runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull()?.also { client.edit().putString("default_ua", it).putString("default_ua_for", version).apply() }
+            ?: ClientInfo.FALLBACK_UA
+    }
 
     /** Discord's locale code for the phone's language. */
     fun locale(): String {
@@ -123,7 +159,7 @@ class AppContainer(val context: Context) {
         }
     }
 
-    private fun clientInfo() = ClientInfo(userAgent(), locale(), settings.settings.value.buildNumber.takeIf { it > 0 } ?: ClientInfo.FALLBACK_BUILD)
+    private fun clientInfo() = ClientInfo(userAgent(), locale(), client.getInt("build", 0).takeIf { it > 0 } ?: ClientInfo.FALLBACK_BUILD)
 
     /** A REST client without a token (QR sign-in). */
     fun anonymousRest() = Rest(endpoints, clientInfo(), "", locale(), ZoneId.systemDefault().id, http)
@@ -142,6 +178,7 @@ class AppContainer(val context: Context) {
     /** After a sign-in: keep the token, connect, show the tabs. */
     fun signedIn(token: String, userAgent: String?): Boolean {
         if (!account.save(token)) return false
+        if (userAgent != null) client.edit().putString("sign_in_ua", userAgent).apply()
         if (userAgent != null) appScope.launch { settings.update { it.copy(userAgent = userAgent) } }
         session.value?.stop()
         session.value = null
@@ -176,8 +213,15 @@ class AppContainer(val context: Context) {
      * "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so the lock goes, you're
      * signed out of Discord on this phone and its cached pictures are deleted (as CordCtrl for Linux does).
      */
-    suspend fun forgetEverything() {
+    suspend fun forgetEverything() = withContext(NonCancellable) {
+        // To the end, also when the lock screen goes meanwhile (the phone is turned): the lock may only go once the
+        // account behind it is gone, whatever fails in signing out.
         runCatching { signOut() }
+        withContext(Dispatchers.Main) {
+            session.value?.stop()
+            session.value = null
+            account.forget()
+        }
         vault.disable()
         AppLock.markUnlocked()
     }
@@ -204,6 +248,7 @@ class AppContainer(val context: Context) {
     fun applyBackground() {
         appScope.launch {
             settings.loaded.first { it }
+            accountRead.first { it }
             val intent = Intent(context, BackgroundService::class.java)
             withContext(Dispatchers.Main) {
                 if (keepsRunning()) {
@@ -222,10 +267,9 @@ class AppContainer(val context: Context) {
         foreground = visible
         pauseJob?.cancel()
         if (visible) {
-            ensureSession()?.let {
-                it.resume()
-                it.check()
-                it.windowState(true)
+            if (accountRead.value) front() else appScope.launch(Dispatchers.Main) {
+                accountRead.first { it }
+                if (foreground) front()
             }
             return
         }
@@ -233,6 +277,14 @@ class AppContainer(val context: Context) {
         if (!keepsRunning()) pauseJob = appScope.launch(Dispatchers.Main) {
             delay(60_000)
             if (!foreground && !keepsRunning()) session.value?.pause()
+        }
+    }
+
+    private fun front() {
+        ensureSession()?.let {
+            it.resume()
+            it.check()
+            it.windowState(true)
         }
     }
 
