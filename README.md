@@ -14,7 +14,12 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 ## Screenshots
 
-<p><img src=".github/assets/screenshots/1-servers.png" width="200" alt=""> <img src=".github/assets/screenshots/2-channel.png" width="200" alt=""> <img src=".github/assets/screenshots/3-server-channels.png" width="200" alt=""> <img src=".github/assets/screenshots/4-embeds-and-reactions.png" width="200" alt=""></p>
+<p>
+<img src=".github/assets/screenshots/1-channel.png" width="200" alt="Channel">
+<img src=".github/assets/screenshots/2-server.png" width="200" alt="Server">
+<img src=".github/assets/screenshots/3-messages.png" width="200" alt="Messages">
+<img src=".github/assets/screenshots/4-direct-message.png" width="200" alt="Direct message">
+</p>
 
 ## Features
 
