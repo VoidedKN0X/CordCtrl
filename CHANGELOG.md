@@ -9,7 +9,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 Checked on a phone before this release was published: start signed in with a made-up account on a stand-in server, the unread counts in the tab bar and the landscape rail, light and dark, large text, four languages. The app lock's reset was checked by reading the code, not on the phone.
 
 ### Fixed
-- **"Forgot PIN?" always signs out before the app lock goes.** When signing out was interrupted, by turning the phone for example, cached pictures could stay behind.
+- **"Forgot PIN?" always signs out before the app lock goes.** When signing out was interrupted, by closing the app for example, cached pictures could stay behind.
 - **Starting is quicker once you're signed in.** Every start loaded Android's WebView only to learn its browser name. That name is now kept until WebView is updated. The saved sign-in is now opened while the screen is being built, not before it.
 - **The same browser name from the first moment.** The connection started before the saved settings were read, so it went out with another browser name and an older build number than the ones from your sign-in.
 - **The unread count no longer covers the tab's icon.** It sits beside the icon, and after the name on the tab you're on.
