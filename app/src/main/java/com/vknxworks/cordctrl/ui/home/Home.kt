@@ -78,12 +78,16 @@ import com.vknxworks.cordctrl.ui.components.listPadding
 import com.vknxworks.cordctrl.ui.discordColor
 import com.vknxworks.cordctrl.ui.humanize
 import com.vknxworks.cordctrl.ui.nav.ChatRoute
+import com.vknxworks.cordctrl.ui.nav.DmsRoute
 import com.vknxworks.cordctrl.ui.nav.FriendsRoute
 import com.vknxworks.cordctrl.ui.nav.GuildRoute
 import com.vknxworks.cordctrl.ui.nav.LocalNavigator
+import com.vknxworks.cordctrl.ui.nav.MentionsRoute
 import com.vknxworks.cordctrl.ui.nav.NotifyChannelRoute
 import com.vknxworks.cordctrl.ui.nav.NotifyGuildRoute
 import com.vknxworks.cordctrl.ui.nav.ProfileRoute
+import com.vknxworks.cordctrl.ui.nav.ServersRoute
+import com.vknxworks.cordctrl.ui.nav.rememberTabListState
 import com.vknxworks.cordctrl.ui.pl
 import com.vknxworks.cordctrl.ui.session
 import com.vknxworks.cordctrl.ui.theme.CtrlColors
@@ -132,7 +136,7 @@ fun ServersTab() {
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
+    LazyColumn(state = rememberTabListState(ServersRoute), modifier = Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
         item { TabTitle(stringResource(R.string.tab_servers), Modifier.statusBarsPadding(), status = connLabel(s)) }
         if (!st.ready) item { LoadingView() }
         else if (entries.isEmpty()) item { MessageView(Icons.Outlined.Groups, stringResource(R.string.no_servers), stringResource(R.string.no_servers_sub)) }
@@ -216,7 +220,7 @@ fun DmsTab() {
     val st = s.store
     var menu by remember { mutableStateOf<Long?>(null) }
     val ids = st.privateList()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
+    LazyColumn(state = rememberTabListState(DmsRoute), modifier = Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
         item {
             TabTitle(stringResource(R.string.tab_messages), Modifier.statusBarsPadding(), status = connLabel(s)) {
                 CtrlSquareButton(Icons.Outlined.Edit, stringResource(R.string.new_message_title), onClick = { nav.navigate(FriendsRoute) })
@@ -312,7 +316,7 @@ fun MentionsTab() {
     }
     // Loads on each visit (mentions come and go).
     LaunchedEffect(Unit) { load(true) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
+    LazyColumn(state = rememberTabListState(MentionsRoute), modifier = Modifier.fillMaxSize(), contentPadding = listPadding(0)) {
         item {
             TabTitle(stringResource(R.string.tab_mentions), Modifier.statusBarsPadding(), status = connLabel(s)) {
                 CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), onClick = { load(true) })

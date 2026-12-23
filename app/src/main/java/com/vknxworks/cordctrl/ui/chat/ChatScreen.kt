@@ -66,6 +66,7 @@ import com.vknxworks.cordctrl.data.discord.messages
 import com.vknxworks.cordctrl.ui.Times
 import com.vknxworks.cordctrl.ui.UserAvatar
 import com.vknxworks.cordctrl.ui.channelIcon
+import com.vknxworks.cordctrl.ui.common.rememberOnScreen
 import com.vknxworks.cordctrl.ui.components.ConfirmDialog
 import com.vknxworks.cordctrl.ui.components.CtrlSquareButton
 import com.vknxworks.cordctrl.ui.components.ErrorView
@@ -301,9 +302,11 @@ fun ChatScreen(channel: Long, around: Long) {
         }
     }
     // Typing names expire after 10 seconds.
+    val onScreen = rememberOnScreen()
     LaunchedEffect(channel) {
         while (true) {
             delay(2000)
+            onScreen()
             typingTick++
         }
     }
