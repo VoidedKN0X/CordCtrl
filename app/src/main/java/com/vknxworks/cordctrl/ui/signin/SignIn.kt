@@ -10,6 +10,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.cordctrl.ui.common.AccountUnreadable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -88,18 +90,22 @@ import org.json.JSONObject
 @Composable
 fun WelcomeScreen() {
     val nav = LocalNavigator.current
+    val shut by LocalContext.current.container.account.unreadable.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(top = 48.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Logo(64.dp)
         Spacer(Modifier.size(16.dp))
         Text("CordCtrl", style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.welcome_sub), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
         Spacer(Modifier.size(24.dp))
-        CtrlButton(stringResource(R.string.sign_in_discord), { nav.navigate(WebSignInRoute) }, Modifier.fillMaxWidth().padding(horizontal = Gutter), icon = Icons.Outlined.Language)
-        Spacer(Modifier.size(10.dp))
-        CtrlSecondaryButton({ nav.navigate(QrSignInRoute) }, Modifier.fillMaxWidth().padding(horizontal = Gutter)) {
-            androidx.compose.material3.Icon(Icons.Outlined.QrCode2, null, Modifier.size(20.dp))
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.sign_in_qr))
+        if (shut) AccountUnreadable()
+        else {
+            CtrlButton(stringResource(R.string.sign_in_discord), { nav.navigate(WebSignInRoute) }, Modifier.fillMaxWidth().padding(horizontal = Gutter), icon = Icons.Outlined.Language)
+            Spacer(Modifier.size(10.dp))
+            CtrlSecondaryButton({ nav.navigate(QrSignInRoute) }, Modifier.fillMaxWidth().padding(horizontal = Gutter)) {
+                androidx.compose.material3.Icon(Icons.Outlined.QrCode2, null, Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.sign_in_qr))
+            }
         }
         Spacer(Modifier.size(12.dp))
         Group(footer = stringResource(R.string.welcome_footer)) {
