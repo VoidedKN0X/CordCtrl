@@ -60,8 +60,9 @@ class Account(dir: File, keys: DataKeyStore, scope: CoroutineScope, onNotSaved: 
 
     /** Forgets the sign-in here, with every copy (Discord revokes it separately, see Session.signOut). False when a file stays. */
     suspend fun forget(): Boolean {
+        if (runCatching { kept.wipe() }.isFailure) return false
         cached = ""
-        return runCatching { kept.wipe() }.isSuccess
+        return true
     }
 
     companion object {
