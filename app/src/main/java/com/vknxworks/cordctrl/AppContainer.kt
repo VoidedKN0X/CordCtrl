@@ -116,6 +116,15 @@ class AppContainer(val context: Context) {
         appScope.launch {
             settings.loaded.first { it }
             settings.settings.map { it.userAgent to it.buildNumber }.distinctUntilChanged().collect { (ua, build) ->
+                // Not from settings that can't be read, and not after starting over with new ones: Discord keeps seeing the
+                // same browser as at the sign-in.
+                if (settings.safe.unreadable.value) return@collect
+                accountRead.first { it }
+                val kept = client.getString("sign_in_ua", null).orEmpty()
+                if (ua.isEmpty() && kept.isNotEmpty() && account.signedIn) {
+                    settings.update { s -> if (s.userAgent.isEmpty()) s.copy(userAgent = kept, buildNumber = maxOf(s.buildNumber, client.getInt("build", 0))) else s }
+                    return@collect
+                }
                 client.edit().putString("sign_in_ua", ua).putInt("build", build).apply()
             }
         }
@@ -187,7 +196,7 @@ class AppContainer(val context: Context) {
     fun signedIn(token: String, userAgent: String?): Boolean {
         if (!account.save(token)) return false
         if (userAgent != null) client.edit().putString("sign_in_ua", userAgent).apply()
-        if (userAgent != null) appScope.launch { settings.update { it.copy(userAgent = userAgent) } }
+        if (userAgent != null) appScope.launch { settings.remember { it.copy(userAgent = userAgent) } }
         session.value?.stop()
         session.value = null
         ensureSession()
@@ -215,7 +224,8 @@ class AppContainer(val context: Context) {
             notifier.withdrawAll()
         }
         withContext(Dispatchers.IO) { images.clear() }
-        settings.update { it.copy(userAgent = "") }
+        client.edit().remove("sign_in_ua").apply()
+        settings.remember { it.copy(userAgent = "") }
         applyBackground()
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.vknxworks.cordctrl.ui.discordTarget
+import com.vknxworks.cordctrl.ui.components.SettingsNotice
 import com.vknxworks.cordctrl.ui.lock.AppLock
 import com.vknxworks.cordctrl.ui.lock.AppLockGate
 import com.vknxworks.cordctrl.ui.lock.GuardWindow
@@ -152,7 +153,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             CordCtrlTheme(dark) {
-                AppLockGate { if (accountReady) AppRoot() }
+                AppLockGate {
+                    if (accountReady) AppRoot()
+                    SettingsNotice(c.settings.safe)
+                }
             }
         }
     }

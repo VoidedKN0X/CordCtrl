@@ -185,7 +185,7 @@ class Session(
         if (now - s.buildChecked < 86_400) return
         scope.launch {
             val n = app.discoverBuildNumber(rest)
-            app.settings.update { it.copy(buildChecked = now, buildNumber = n ?: it.buildNumber) }
+            app.settings.remember { it.copy(buildChecked = now, buildNumber = n ?: it.buildNumber) }
             if (n != null) rest.info.setBuildNumber(n)
         }
     }
