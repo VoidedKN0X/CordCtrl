@@ -175,6 +175,8 @@ class Rest(
                         val h = { k: String -> resp.header(k) }
                         val bytes = resp.body?.bytes() ?: ByteArray(0)
                         val json: JsonElement = if (bytes.isEmpty()) JsonNull else runCatching { PlainJson.parseToJsonElement(String(bytes)) }.getOrDefault(JsonNull)
+                        // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
+                        if (once != null && resp.isSuccessful && String(bytes).trimStart().startsWith("<")) throw ApiError.Decode("a web page")
                         var info = Limiter.Info(
                             status = resp.code,
                             bucket = h("x-ratelimit-bucket"),
