@@ -231,7 +231,7 @@ fun Composer(s: Session, state: ComposerState, onSent: () -> Unit) {
         s.scope.launch {
             runCatching { s.rest.send(channel, text, reply, files, emptyList(), false, nonce) }
                 .onSuccess { m -> m?.let { s.applyLocal("MESSAGE_CREATE", it.toJson()) } }
-                .onFailure { s.failed[nonce] = ctx.humanize(it); s.emit(com.vknxworks.cordctrl.data.discord.Change.Messages(channel, com.vknxworks.cordctrl.data.discord.MsgChange.Many)) }
+                .onFailure { s.failed[nonce] = it; s.emit(com.vknxworks.cordctrl.data.discord.Change.Messages(channel, com.vknxworks.cordctrl.data.discord.MsgChange.Many)) }
         }
     }
 

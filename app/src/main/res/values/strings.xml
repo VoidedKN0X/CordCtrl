@@ -186,7 +186,9 @@
     <string name="tag_app">APP</string>
     <string name="tag_webhook">WEBHOOK</string>
     <string name="not_sent">Couldn\'t send: %1$s. Long-press to retry or delete.</string>
+    <string name="maybe_sent">Discord didn\'t answer, so it isn\'t known whether this was sent. Look in the chat first. Long-press to retry or delete.</string>
     <string name="not_sent_title">Message not sent</string>
+    <string name="maybe_sent_title">Maybe sent</string>
     <string name="sys_added">%1$s added %2$s to the group.</string>
     <string name="sys_left">%1$s left the group.</string>
     <string name="sys_call">%1$s started a call.</string>
@@ -416,6 +418,7 @@
     <string name="err_captcha">Discord wanted a CAPTCHA solved first.</string>
     <string name="err_slow_down">Discord asks to slow down: try again in a moment.</string>
     <string name="err_network">Can\'t reach Discord - check your connection</string>
+    <string name="err_no_answer">Discord didn\'t answer, so it isn\'t known whether this was carried out. Check first before you do it again.</string>
     <string name="err_unexpected">Discord sent something unexpected</string>
     <string name="err_no_permission">You don\'t have permission to do that here.</string>
     <string name="err_no_dms">This person doesn\'t accept messages from you.</string>

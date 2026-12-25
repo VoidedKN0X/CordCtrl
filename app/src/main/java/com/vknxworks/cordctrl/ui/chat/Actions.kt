@@ -1,5 +1,6 @@
 package com.vknxworks.cordctrl.ui.chat
 
+import com.vknxworks.cordctrl.data.discord.ApiError
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -191,7 +192,8 @@ fun MessageActions(s: Session, m: Message, state: ComposerState?, saveFile: (Str
 @Composable
 fun PendingMenu(s: Session, m: Message, state: ComposerState, onSend: () -> Unit, onDismiss: () -> Unit) {
     val nonce = m.nonceStr() ?: return
-    MenuSheet(stringResource(R.string.not_sent_title), onDismiss) {
+    val unsure = remember(nonce) { s.failed[nonce] is ApiError.NoAnswer }
+    MenuSheet(stringResource(if (unsure) R.string.maybe_sent_title else R.string.not_sent_title), onDismiss) {
         SheetAction(stringResource(R.string.try_again), Icons.Outlined.Refresh, onClick = {
             onDismiss()
             s.store.removePending(m.channelId, nonce)

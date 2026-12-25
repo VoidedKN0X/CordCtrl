@@ -153,7 +153,9 @@
     <string name="tag_app">APP</string>
     <string name="tag_webhook">WEBHOOK</string>
     <string name="not_sent">Versturen mislukt: %1$s. Houd ingedrukt om opnieuw te proberen of te verwijderen.</string>
+    <string name="maybe_sent">Discord antwoordde niet, dus het is niet zeker of dit is verstuurd. Kijk eerst in de chat. Houd ingedrukt om opnieuw te proberen of te verwijderen.</string>
     <string name="not_sent_title">Bericht niet verstuurd</string>
+    <string name="maybe_sent_title">Misschien verstuurd</string>
     <string name="sys_added">%1$s heeft %2$s aan de groep toegevoegd.</string>
     <string name="sys_left">%1$s heeft de groep verlaten.</string>
     <string name="sys_call">%1$s startte een gesprek.</string>
@@ -383,6 +385,7 @@
     <string name="err_captcha">Discord wilde eerst een CAPTCHA opgelost zien.</string>
     <string name="err_slow_down">Discord vraagt het rustiger aan te doen: probeer het zo opnieuw.</string>
     <string name="err_network">Discord niet bereikbaar - controleer je verbinding</string>
+    <string name="err_no_answer">Discord antwoordde niet, dus het is niet zeker of dit is uitgevoerd. Kijk het eerst na voor je het opnieuw doet.</string>
     <string name="err_unexpected">Discord stuurde iets onverwachts</string>
     <string name="err_no_permission">Je hebt hier geen toestemming voor.</string>
     <string name="err_no_dms">Deze persoon aanvaardt geen berichten van jou.</string>

@@ -1,5 +1,6 @@
 package com.vknxworks.cordctrl.ui.chat
 
+import com.vknxworks.cordctrl.data.discord.ApiError
 import android.media.MediaPlayer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -145,7 +146,7 @@ fun groupsWith(prev: Message, m: Message): Boolean = prev.author.id == m.author.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highlight: Boolean = false, failed: String? = null) {
+fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highlight: Boolean = false, failed: Throwable? = null) {
     val ctx = LocalContext.current
     val nav = LocalNavigator.current
     val hooks = LocalChatHooks.current
@@ -204,7 +205,7 @@ fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highligh
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(16.dp), tint = CtrlColors.Error)
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.not_sent, failed), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Error)
+                    Text(if (failed is ApiError.NoAnswer) stringResource(R.string.maybe_sent) else stringResource(R.string.not_sent, ctx.humanize(failed)), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Error)
                 }
             }
         }

@@ -57,7 +57,10 @@ sealed class ApiError(msg: String) : Exception(msg) {
 
     /** Too many retries after rate limits. */
     class RateLimited : ApiError("Discord is rate limiting: try again in a moment")
-    class Network(why: String) : ApiError("couldn't reach Discord ($why)")
+    open class Network(why: String) : ApiError("couldn't reach Discord ($why)")
+
+    /** A change went out and no answer came: it isn't known whether Discord carried it out. */
+    class NoAnswer : Network("no answer")
     class Decode(why: String) : ApiError("Discord sent something unexpected ($why)")
 }
 
@@ -158,7 +161,9 @@ class Rest(
                         .toRequestBody("multipart/form-data; boundary=$boundary".toMediaType())
                 }
             }
-            val b = headers(Request.Builder().url(url), true).method(method, rb)
+            // What only asks for something may go again by itself; a change goes out once.
+            val once = if (method == "GET") null else Once(rb ?: ByteArray(0).toRequestBody(null))
+            val b = headers(Request.Builder().url(url), true).method(method, once ?: rb)
             solved?.let { (key, c) ->
                 b.header("X-Captcha-Key", key)
                 c.rqtoken?.let { b.header("X-Captcha-Rqtoken", it) }
@@ -186,7 +191,7 @@ class Rest(
                         Triple(resp.code, json, info)
                     }
                 } catch (e: IOException) {
-                    throw ApiError.Network(short(e))
+                    throw if (once?.sent == true && mayBeDone(path)) ApiError.NoAnswer() else ApiError.Network(short(e))
                 }
             }
             val wait = limiter.update(route, info, Snowflake.nowMs())
@@ -246,6 +251,9 @@ class Rest(
 
     companion object {
         private val JSON = "application/json".toMediaType()
+
+        /** Whether an unanswered change may have been carried out: not a sign-in, nor the address for an upload. */
+        internal fun mayBeDone(path: String) = !path.startsWith("/auth/") && !path.contains("/remote-auth/") && !path.endsWith("/attachments")
 
         /** A network error without addresses (they'd be long and carry signatures). */
         fun short(e: IOException): String = when (e) {
