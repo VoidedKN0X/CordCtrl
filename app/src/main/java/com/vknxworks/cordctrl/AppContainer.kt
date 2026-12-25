@@ -220,7 +220,7 @@ class AppContainer(val context: Context) {
         if (!account.forget()) toast(context.getString(R.string.sign_in_not_deleted))
     }
 
-    /** Signs out: Discord revokes the token, then everything about the account goes from this phone. */
+    /** Signs out: everything about the account goes from this phone, then Discord revokes the token. False: still signed in, nothing changed. */
     suspend fun signOut(): Boolean {
         withContext(Dispatchers.Main) {
             // On the phone first: when that doesn't work nothing has changed, and the session isn't ended behind your back.
@@ -263,7 +263,11 @@ class AppContainer(val context: Context) {
             session.value?.stop()
             session.value = null
         }
-        vault.disable()
+        // The account is gone; it can be done again for the lock alone.
+        if (runCatching { vault.disable() }.isFailure) {
+            toast(context.getString(R.string.lock_off_failed))
+            return@withContext
+        }
         AppLock.markUnlocked()
     }
 
