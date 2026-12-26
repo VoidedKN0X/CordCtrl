@@ -171,7 +171,7 @@ class Rest(
             }
             val (status, json, info) = withContext(Dispatchers.IO) {
                 try {
-                    client.newCall(b.build()).execute().use { resp ->
+                    (if (once != null) client.forChanges() else client).newCall(b.build()).execute().use { resp ->
                         val h = { k: String -> resp.header(k) }
                         val bytes = resp.body?.bytes() ?: ByteArray(0)
                         val json: JsonElement = if (bytes.isEmpty()) JsonNull else runCatching { PlainJson.parseToJsonElement(String(bytes)) }.getOrDefault(JsonNull)

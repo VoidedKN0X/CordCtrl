@@ -419,7 +419,7 @@
     <string name="err_captcha">Discord wanted a CAPTCHA solved first.</string>
     <string name="err_slow_down">Discord asks to slow down: try again in a moment.</string>
     <string name="err_network">Can\'t reach Discord - check your connection</string>
-    <string name="err_no_answer">Discord didn\'t answer, so it isn\'t known whether this was carried out. Check first before you do it again.</string>
+    <string name="err_no_answer">Not known if it was done: no answer. Check before you repeat it.</string>
     <string name="err_unexpected">Discord sent something unexpected</string>
     <string name="err_no_permission">You don\'t have permission to do that here.</string>
     <string name="err_no_dms">This person doesn\'t accept messages from you.</string>

@@ -390,7 +390,7 @@
     <string name="err_captcha">Discord demandait d\'abord de résoudre un CAPTCHA.</string>
     <string name="err_slow_down">Discord demande de ralentir : réessayez dans un instant.</string>
     <string name="err_network">Discord injoignable - vérifiez votre connexion</string>
-    <string name="err_no_answer">Discord n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
+    <string name="err_no_answer">On ignore si c\'est fait : pas de réponse. Vérifiez d\'abord.</string>
     <string name="err_unexpected">Discord a envoyé quelque chose d\'inattendu</string>
     <string name="err_no_permission">Vous n\'avez pas l\'autorisation de faire cela ici.</string>
     <string name="err_no_dms">Cette personne n\'accepte pas vos messages.</string>

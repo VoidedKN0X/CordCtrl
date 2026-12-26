@@ -386,7 +386,7 @@
     <string name="err_captcha">Discord wilde eerst een CAPTCHA opgelost zien.</string>
     <string name="err_slow_down">Discord vraagt het rustiger aan te doen: probeer het zo opnieuw.</string>
     <string name="err_network">Discord niet bereikbaar - controleer je verbinding</string>
-    <string name="err_no_answer">Discord antwoordde niet, dus het is niet zeker of dit is uitgevoerd. Kijk het eerst na voor je het opnieuw doet.</string>
+    <string name="err_no_answer">Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na.</string>
     <string name="err_unexpected">Discord stuurde iets onverwachts</string>
     <string name="err_no_permission">Je hebt hier geen toestemming voor.</string>
     <string name="err_no_dms">Deze persoon aanvaardt geen berichten van jou.</string>
