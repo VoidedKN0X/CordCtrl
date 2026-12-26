@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -48,7 +49,7 @@ class RestTest {
         }
         server.createContext("/api/v9/users/@me/mentions") { x ->
             remember(x)
-            reply(x, 401, """{"message":"401: Unauthorized","code":0}""")
+            reply(x, 401, between ?: """{"message":"401: Unauthorized","code":0}""")
         }
         server.createContext("/api/v9/interactions") { x ->
             remember(x)
@@ -58,6 +59,9 @@ class RestTest {
         val base = "http://127.0.0.1:${server.address.port}"
         rest = Rest(Endpoints.local(base), ClientInfo(ClientInfo.FALLBACK_UA, "nl", 1234), "token.for-tests-only", "nl", "Europe/Brussels", OkHttpClient())
     }
+
+    /** What answers 401 instead of the server. */
+    @Volatile private var between: String? = null
 
     @After
     fun stop() = server.stop(0)
@@ -122,5 +126,28 @@ class RestTest {
         val h = seen.last()
         assertTrue(h["content-type"]!!.startsWith("multipart/form-data; boundary=----WebKitFormBoundary"))
         assertTrue(h["body"]!!.contains("name=\"payload_json\"\r\n\r\n{\"type\":2,\"nonce\":\"1\"}"))
+    }
+
+    /** A proxy's or a hotel's own 401 says nothing about the sign-in, so it stays. */
+    @Test
+    fun aRefusalOfSomethingInBetweenKeepsTheSignIn() = runBlocking {
+        var told = false
+        rest.onUnauthorized = { told = true }
+        for (body in listOf("<html>Sign in to the network</html>", "", """{"message":"Unauthorized"}""")) {
+            between = body
+            try {
+                rest.mentions(null)
+                fail()
+            } catch (e: ApiError.Decode) {
+            }
+        }
+        between = """{"message":"Two factor is required for this operation","code":60003}"""
+        try {
+            rest.mentions(null)
+            fail()
+        } catch (e: ApiError.Http) {
+            assertEquals("Two factor is required for this operation", e.text)
+        }
+        assertFalse(told)
     }
 }

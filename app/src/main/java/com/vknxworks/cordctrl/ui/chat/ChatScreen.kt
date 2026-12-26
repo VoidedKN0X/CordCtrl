@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -436,7 +437,7 @@ private fun DayLine(text: String, new: Boolean) {
 @Composable
 private fun InfoSheet(s: Session, channel: Long, onDismiss: () -> Unit) {
     val nav = LocalNavigator.current
-    val ctx = LocalContext.current
+    val texts = LocalResources.current
     val st = s.store
     val ch = st.channels[channel] ?: return
     MenuSheet(st.channelName(channel), onDismiss) {
@@ -455,9 +456,9 @@ private fun InfoSheet(s: Session, channel: Long, onDismiss: () -> Unit) {
         SheetAction(stringResource(R.string.notification_settings), Icons.Outlined.NotificationsNone, onClick = { go(NotifyChannelRoute(channel)) })
         if (ch.guildId != null) SheetAction(stringResource(R.string.slash_commands), Icons.Outlined.Terminal, onClick = { go(CommandsRoute(channel)) })
         val notes = buildList {
-            if (ch.kind == ChannelType.GROUP_DM) add(ctx.getString(R.string.members_list, ch.recipientIds.joinToString(", ") { st.displayName(null, it) }))
-            if (ch.isVoice()) add(ctx.getString(R.string.voice_not_here))
-            if (st.calls.containsKey(channel)) add(ctx.getString(R.string.call_going_on))
+            if (ch.kind == ChannelType.GROUP_DM) add(texts.getString(R.string.members_list, ch.recipientIds.joinToString(", ") { st.displayName(null, it) }))
+            if (ch.isVoice()) add(texts.getString(R.string.voice_not_here))
+            if (st.calls.containsKey(channel)) add(texts.getString(R.string.call_going_on))
         }
         for (n in notes) Text(n, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.padding(16.dp))
     }

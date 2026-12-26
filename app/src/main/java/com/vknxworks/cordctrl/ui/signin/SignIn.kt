@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -154,10 +155,11 @@ private fun wipeWebData() {
 fun WebSignInScreen() {
     com.vknxworks.cordctrl.ui.lock.SecretScreen()
     val ctx = LocalContext.current
+    val texts = LocalResources.current
     val c = ctx.container
     val nav = LocalNavigator.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf(ctx.getString(R.string.loading_signin)) }
+    var status by remember { mutableStateOf(texts.getString(R.string.loading_signin)) }
     var done by remember { mutableStateOf(false) }
     var trying by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<WebView?>(null) }

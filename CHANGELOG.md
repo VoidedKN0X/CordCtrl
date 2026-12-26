@@ -4,6 +4,15 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.7 (2026-12-26)
+
+### Fixed
+- **A proxy, a VPN or a hotel's Wi-Fi that answers "401" no longer signs you out.** CordCtrl took that for Discord's answer and deleted the sign-in from the phone. Now only Discord's own refusal does that.
+- Holding the first line of a message opened its writer's profile instead of the menu with "Delete" and "Copy text".
+- With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
+- A setting that can't be saved, for example because the phone's storage is full, says so. Before, the switch only jumped back.
+- A file from a message that can't be fetched leaves no empty file behind in the place you chose, and neither do settings that can't be read. When Android ended CordCtrl while you chose the place, it now says that nothing was saved.
+
 ## v0.1.6 (2026-12-26)
 
 Checked before this release was published, with a made-up Discord server; nothing went to Discord itself. On a Samsung Galaxy S9, a build like the released one, updated from 0.1.5 with the app lock on: the PIN and the sign-in were kept, a wrong PIN was refused, and the pressed keys looked right again after it. After a pause in which the server had ended the connection, 0.1.5 couldn't send a message and this version sent it once, twice in a row; when the server took a message and the connection ended before its answer, it also went out once. The lock was turned on, off and on again, the PIN changed, with Back pressed while it was checked and saved, and "Forgot PIN?" removed the sign-in and the lock. On an Android emulator with a pretend fingerprint: turning on fingerprint unlock asked for the PIN first, a finger added later turned it off and the PIN was asked, and "Forgot PIN?" reset nothing until the emulator's screen lock was given. Also there: deleting a message after a pause and with the answer missing went out once each time; a damaged settings file was named, "Start over" put it aside, and "Forgot PIN?" removed everything; the lock page in German and French with large text, where the keys stayed in place. Known: holding the first line of a message, right under the name, can open the writer's profile instead of the menu; hold the message a little lower. With the phone sideways, the PIN keys are below the edge of the screen; hold it upright to type the PIN. Not tried: a real finger, a real screen lock with "Forgot PIN?" on a phone, full storage, and calls.

@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,13 +104,22 @@ fun rememberSaveFile(s: Session?): (String, String) -> Unit {
     val ctx = LocalContext.current
     var pending by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
-        val url = pending ?: return@rememberLauncherForActivityResult
+        val url = pending
         pending = null
-        if (uri == null || s == null) return@rememberLauncherForActivityResult
+        if (uri == null) return@rememberLauncherForActivityResult
         val app = ctx.applicationContext
         ctx.container.appScope.launch {
+            // Android may have ended the app behind its file page: then nobody knows any more what was to be saved.
+            if (url == null || s == null) {
+                withContext(Dispatchers.IO) { com.vknxworks.cordctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri) }
+                withContext(Dispatchers.Main) { app.toast(R.string.backup_save_failed) }
+                return@launch
+            }
             val ok = runCatching {
-                val f = ctx.container.images.download(url, uri.lastPathSegment ?: "file")
+                val f = runCatching { ctx.container.images.download(url, uri.lastPathSegment ?: "file") }.getOrElse {
+                    withContext(Dispatchers.IO) { com.vknxworks.cordctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri) }
+                    throw it
+                }
                 withContext(Dispatchers.IO) { app.contentResolver.openOutputStream(uri, "wt")?.use { out -> f.inputStream().use { it.copyTo(out) } } ?: error("no stream") }
             }
             withContext(Dispatchers.Main) { if (ok.isSuccess) app.toast(R.string.saved) else app.toast(app.humanize(ok.exceptionOrNull()!!)) }
@@ -242,16 +252,17 @@ sealed interface Picked {
 @Composable
 fun EmojiPickerSheet(s: Session, channel: Long, withStickers: Boolean, onDismiss: () -> Unit, onPick: (Picked) -> Unit) {
     val ctx: Context = LocalContext.current
+    val texts = LocalResources.current
     val table = ctx.container.emoji
     val st = s.store
     val guild = st.channels[channel]?.guildId
     val servers = remember { st.allEmoji() }
     val stickers = remember { if (withStickers) guild?.let { st.guilds[it]?.stickers }?.filter { it.formatType != 3 } ?: emptyList() else emptyList() }
     val cats = buildList {
-        if (servers.isNotEmpty()) add("custom" to ctx.getString(R.string.tab_servers))
-        if (stickers.isNotEmpty()) add("stickers" to ctx.getString(R.string.stickers))
+        if (servers.isNotEmpty()) add("custom" to texts.getString(R.string.tab_servers))
+        if (stickers.isNotEmpty()) add("stickers" to texts.getString(R.string.stickers))
         listOf(R.string.cat_smileys, R.string.cat_people, R.string.cat_nature, R.string.cat_food, R.string.cat_travel, R.string.cat_activities, R.string.cat_objects, R.string.cat_symbols, R.string.cat_flags)
-            .forEachIndexed { i, id -> add("u$i" to ctx.getString(id)) }
+            .forEachIndexed { i, id -> add("u$i" to texts.getString(id)) }
     }
     var cat by remember { mutableStateOf(cats.first().first) }
     var q by remember { mutableStateOf("") }

@@ -205,6 +205,12 @@ class Rest(
             }
             if (status in 200..299) return json
             if (status == 401) {
+                // Only Discord's own no ends the sign-in: a proxy, a VPN or a hotel's Wi-Fi in between can answer 401 too, and
+                // Discord itself does for other reasons (60003: it wants a two-factor code for this).
+                val no = json["code"].long()
+                val said = json["message"].str()
+                if (no == null || said == null) throw ApiError.Decode("a 401 that isn't Discord's")
+                if (no != 0L && no != 40001L) throw ApiError.Http(status, no, said)
                 onUnauthorized?.invoke()
                 throw ApiError.Unauthorized()
             }

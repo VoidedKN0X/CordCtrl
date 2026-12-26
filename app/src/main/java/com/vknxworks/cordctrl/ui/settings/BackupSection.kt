@@ -59,6 +59,7 @@ fun BackupGroup() {
             // Read now: Android may have ended the app behind its file page. What only counts while yours can't be read isn't yours.
             val own = c.settings.ownOrNull()
             if (own == null) {
+                withContext(Dispatchers.IO) { com.vknxworks.cordctrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri) }
                 withContext(Dispatchers.Main) { Toast.makeText(app, R.string.settings_unreadable, Toast.LENGTH_LONG).show() }
                 return@launch
             }
@@ -123,7 +124,8 @@ fun BackupGroup() {
                             b.wallpaperColour?.let { PulseAccent.set(it) }
                             b.reduceTransparency?.let { PulseAccent.changeReduceTransparency(it) }
                         }
-                        withContext(Dispatchers.Main) { Toast.makeText(app, if (saved) R.string.backup_restored else R.string.settings_unreadable_failed, Toast.LENGTH_LONG).show() }
+                        // What couldn't be saved says so itself.
+                        if (saved) withContext(Dispatchers.Main) { Toast.makeText(app, R.string.backup_restored, Toast.LENGTH_LONG).show() }
                     }
                 }) { Text(stringResource(R.string.backup_restore_confirm)) }
             },

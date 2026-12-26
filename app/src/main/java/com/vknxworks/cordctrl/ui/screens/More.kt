@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -112,6 +113,7 @@ fun ProfileScreen(user: Long, guild: Long?) {
     val s = session() ?: return
     s.tick()
     val ctx = LocalContext.current
+    val texts = LocalResources.current
     val nav = LocalNavigator.current
     val st = s.store
     var profile by remember { mutableStateOf<Profile?>(null) }
@@ -147,11 +149,11 @@ fun ProfileScreen(user: Long, guild: Long?) {
                     }
                     p.activity()?.let { a ->
                         val what = when (a.kind) {
-                            0 -> ctx.getString(R.string.playing, a.name)
-                            1 -> ctx.getString(R.string.streaming, a.name)
-                            2 -> ctx.getString(R.string.listening, a.name)
-                            3 -> ctx.getString(R.string.watching, a.name)
-                            5 -> ctx.getString(R.string.competing, a.name)
+                            0 -> texts.getString(R.string.playing, a.name)
+                            1 -> texts.getString(R.string.streaming, a.name)
+                            2 -> texts.getString(R.string.listening, a.name)
+                            3 -> texts.getString(R.string.watching, a.name)
+                            5 -> texts.getString(R.string.competing, a.name)
                             else -> a.name
                         }
                         Text(listOfNotNull(what, a.details, a.state).joinToString("\n"), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
@@ -341,6 +343,7 @@ fun CommandsScreen(channel: Long) {
 @Composable
 fun CommandForm(s: Session, channel: Long, cmd: Command, app: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val texts = LocalResources.current
     // A command with subcommands: pick one first.
     val flat = remember(cmd) {
         buildList {
@@ -398,7 +401,7 @@ fun CommandForm(s: Session, channel: Long, cmd: Command, app: String, onDismiss:
                     val v = values[o.name]?.takeIf { it !is JsonNull }
                     if (v != null) opts += mapOf("type" to o.kind, "name" to o.name, "value" to v)
                     else if (o.required) {
-                        ctx.toast(ctx.getString(R.string.fill_in, o.name))
+                        ctx.toast(texts.getString(R.string.fill_in, o.name))
                         return@PillButton
                     }
                 }

@@ -73,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -163,15 +164,19 @@ fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highligh
     fun profile() {
         if (m.webhookId == null) nav.navigate(ProfileRoute(m.author.id, guild ?: 0))
     }
+    // Also for the name and the picture: their touch area reaches over the first line of the message.
+    fun menu() {
+        hooks?.onLongPress?.invoke(m)
+    }
     Row(
         Modifier.fillMaxWidth().background(bg)
-            .combinedClickable(onClick = {}, onLongClick = { hooks?.onLongPress?.invoke(m) })
+            .combinedClickable(onClick = {}, onLongClick = ::menu)
             .padding(start = 14.dp, end = 14.dp, top = if (grouped) 1.dp else 8.dp, bottom = 1.dp)
             .alpha(if (m.id == 0L) 0.55f else 1f),
     ) {
         if (!prefs.compact) {
             if (grouped) Spacer(Modifier.width(40.dp))
-            else Box(Modifier.clip(CircleShape).clickable { profile() }) { UserAvatar(m.author, 40.dp) }
+            else Box(Modifier.clip(CircleShape).combinedClickable(onLongClick = ::menu) { profile() }) { UserAvatar(m.author, 40.dp) }
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -190,7 +195,7 @@ fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highligh
                     Text(
                         name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = if (colour != 0L) discordColor(colour) else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).clickable { profile() },
+                        modifier = Modifier.weight(1f, fill = false).combinedClickable(onLongClick = ::menu) { profile() },
                     )
                     if (m.author.bot || m.webhookId != null) {
                         Spacer(Modifier.width(6.dp))
@@ -217,24 +222,25 @@ fun MessageItem(s: Session, m: Message, guild: Long?, grouped: Boolean, highligh
 private fun SystemLine(s: Session, m: Message, guild: Long?, h24: Boolean): Boolean {
     if (m.kind in listOf(0, 19, 20, 21, 23)) return false
     val ctx = LocalContext.current
+    val texts = LocalResources.current
     val who = s.store.displayName(guild, m.author.id)
     val (icon, text) = when (m.kind) {
-        1 -> Icons.Outlined.PersonAdd to ctx.getString(R.string.sys_added, who, m.mentions.firstOrNull()?.displayName().orEmpty())
-        2 -> Icons.Outlined.Logout to ctx.getString(R.string.sys_left, who)
+        1 -> Icons.Outlined.PersonAdd to texts.getString(R.string.sys_added, who, m.mentions.firstOrNull()?.displayName().orEmpty())
+        2 -> Icons.Outlined.Logout to texts.getString(R.string.sys_left, who)
         3 -> {
             val ended = m.call?.get("ended_timestamp")?.let { it !is kotlinx.serialization.json.JsonNull } == true
-            Icons.Outlined.Call to ctx.getString(if (ended) R.string.sys_call else R.string.sys_call_join, who)
+            Icons.Outlined.Call to texts.getString(if (ended) R.string.sys_call else R.string.sys_call_join, who)
         }
-        4 -> Icons.Outlined.Edit to ctx.getString(R.string.sys_name, who, m.content)
-        5 -> Icons.Outlined.Image to ctx.getString(R.string.sys_icon, who)
-        6 -> Icons.Outlined.PushPin to ctx.getString(R.string.sys_pinned, who)
-        7 -> Icons.Outlined.Login to ctx.getString(R.string.sys_joined, who)
-        8, 9, 10, 11 -> Icons.Outlined.Star to ctx.getString(R.string.sys_boost, who)
-        12 -> Icons.Outlined.Link to ctx.getString(R.string.sys_follow, who, m.content)
-        18 -> Icons.Outlined.AccountTree to ctx.getString(R.string.sys_thread, who, m.content)
-        24 -> Icons.Outlined.WarningAmber to ctx.getString(R.string.sys_automod)
-        46 -> Icons.Outlined.Poll to ctx.getString(R.string.sys_poll_ended)
-        else -> Icons.Outlined.Info to ctx.getString(R.string.sys_unknown)
+        4 -> Icons.Outlined.Edit to texts.getString(R.string.sys_name, who, m.content)
+        5 -> Icons.Outlined.Image to texts.getString(R.string.sys_icon, who)
+        6 -> Icons.Outlined.PushPin to texts.getString(R.string.sys_pinned, who)
+        7 -> Icons.Outlined.Login to texts.getString(R.string.sys_joined, who)
+        8, 9, 10, 11 -> Icons.Outlined.Star to texts.getString(R.string.sys_boost, who)
+        12 -> Icons.Outlined.Link to texts.getString(R.string.sys_follow, who, m.content)
+        18 -> Icons.Outlined.AccountTree to texts.getString(R.string.sys_thread, who, m.content)
+        24 -> Icons.Outlined.WarningAmber to texts.getString(R.string.sys_automod)
+        46 -> Icons.Outlined.Poll to texts.getString(R.string.sys_poll_ended)
+        else -> Icons.Outlined.Info to texts.getString(R.string.sys_unknown)
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Icon(icon, null, Modifier.size(16.dp), tint = CtrlColors.Muted)
@@ -251,7 +257,7 @@ private fun SystemLine(s: Session, m: Message, guild: Long?, h24: Boolean): Bool
 private fun ReplyLine(s: Session, m: Message, guild: Long?) {
     val r = m.messageReference?.takeIf { it.kind == 0 && m.kind == 19 } ?: return
     val nav = LocalNavigator.current
-    val ctx = LocalContext.current
+    val texts = LocalResources.current
     val orig = m.referencedMessage
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { r.messageId?.let { nav.navigate(ChatRoute(r.channelId ?: m.channelId, it)) } }.padding(vertical = 2.dp),
@@ -265,7 +271,7 @@ private fun ReplyLine(s: Session, m: Message, guild: Long?) {
             Text("@" + s.store.displayName(guild, orig.author.id), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.width(6.dp))
             var text = com.vknxworks.cordctrl.data.discord.Markdown.plain(com.vknxworks.cordctrl.data.discord.Markdown.parse(orig.content), s.store.names(guild))
-            if (text.isBlank()) text = ctx.getString(if (orig.attachments.isEmpty()) R.string.click_to_see else R.string.attachment)
+            if (text.isBlank()) text = texts.getString(if (orig.attachments.isEmpty()) R.string.click_to_see else R.string.attachment)
             Text(text.replace('\n', ' '), style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else {
             Text(stringResource(R.string.original_deleted), style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
