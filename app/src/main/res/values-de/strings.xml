@@ -91,7 +91,7 @@
     <string name="settings_subtitle">Benachrichtigungen, Chat, Datenschutz und Sicherung</string>
     <string name="app_lock_subtitle">PIN oder Fingerabdruck zum Öffnen von CordCtrl verlangen</string>
     <string name="lock_prompt_subtitle">Deine Discord-Server und Nachrichten</string>
-    <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden. CordCtrl schaltet die Sperre aus, meldet dich auf diesem Telefon von Discord ab und löscht die zwischengespeicherten Bilder.</string>
+    <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden. CordCtrl schaltet die Sperre aus, meldet dich auf diesem Telefon von Discord ab und löscht die zwischengespeicherten Bilder. Auch deine Einstellungen hier werden gelöscht.</string>
     <string name="lock_enable_intro">Mindestens %1$d Ziffern, anders als die PIN deines Telefons.</string>
     <string name="backup_footer">Nur die eigenen Einstellungen von CordCtrl: Dein Discord-Konto, deine Nachrichten und Discord-Einstellungen bleiben bei Discord.</string>
     <string name="backup_save_sub">Optionen für Benachrichtigungen, Chat, Darstellung und Datenschutz</string>

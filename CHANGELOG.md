@@ -11,7 +11,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **A message after a short pause no longer fails.** When Discord, or something between it and your phone, had just ended an unused connection, a message or another change could fail although you were online. Changes now get their own connection, and still go out only once.
-- "Delete everything and reset" (Forgot PIN?) now also deletes CordCtrl's settings, with a damaged settings file that was put aside before. They stayed on the phone.
+- "Delete everything and reset" (Forgot PIN?) now also deletes CordCtrl's settings, with a damaged settings file that was put aside before. They stayed on the phone. The question before it now says so.
 - "Not known if it was done" now comes first in the message after a change without an answer, so that it isn't cut off.
 - Turning the lock off is refused when the app locks at that same moment.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.

@@ -120,7 +120,7 @@
     <string name="settings_subtitle">Notifications, chat, privacy and backup</string>
     <string name="app_lock_subtitle">Ask for a PIN or fingerprint to open CordCtrl</string>
     <string name="lock_prompt_subtitle">Your Discord servers and messages</string>
-    <string name="lock_forgot_body">The PIN can\'t be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures.</string>
+    <string name="lock_forgot_body">The PIN can\'t be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures. Your settings here are deleted too.</string>
     <string name="lock_enable_intro">At least %1$d digits, different from your phone\'s PIN.</string>
     <string name="backup_footer">Only CordCtrl\'s own settings: your Discord account, messages and Discord settings stay on Discord.</string>
     <string name="backup_save_sub">Notifications, chat, appearance and privacy options</string>

@@ -87,7 +87,7 @@
     <string name="settings_subtitle">Meldingen, chat, privacy en back-up</string>
     <string name="app_lock_subtitle">Vraag een pincode of vingerafdruk om CordCtrl te openen</string>
     <string name="lock_prompt_subtitle">Je Discord-servers en berichten</string>
-    <string name="lock_forgot_body">De pincode kan niet hersteld worden. CordCtrl zet de vergrendeling uit, meldt je af bij Discord op deze telefoon en verwijdert de opgeslagen afbeeldingen.</string>
+    <string name="lock_forgot_body">De pincode kan niet hersteld worden. CordCtrl zet de vergrendeling uit, meldt je af bij Discord op deze telefoon en verwijdert de opgeslagen afbeeldingen. Ook je instellingen hier worden gewist.</string>
     <string name="lock_enable_intro">Minstens %1$d cijfers, anders dan de pincode van je telefoon.</string>
     <string name="backup_footer">Alleen de eigen instellingen van CordCtrl: je Discord-account, berichten en Discord-instellingen blijven bij Discord.</string>
     <string name="backup_save_sub">Opties voor meldingen, chat, weergave en privacy</string>

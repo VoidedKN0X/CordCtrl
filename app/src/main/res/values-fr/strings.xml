@@ -91,7 +91,7 @@
     <string name="settings_subtitle">Notifications, discussion, confidentialité et sauvegarde</string>
     <string name="app_lock_subtitle">Demander un code PIN ou l\'empreinte pour ouvrir CordCtrl</string>
     <string name="lock_prompt_subtitle">Vos serveurs et messages Discord</string>
-    <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré. CordCtrl désactivera le verrouillage, vous déconnectera de Discord sur ce téléphone et supprimera ses images en cache.</string>
+    <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré. CordCtrl désactivera le verrouillage, vous déconnectera de Discord sur ce téléphone et supprimera ses images en cache. Vos réglages ici sont supprimés aussi.</string>
     <string name="lock_enable_intro">Au moins %1$d chiffres, différent du code PIN de votre téléphone.</string>
     <string name="backup_footer">Seulement les paramètres propres à CordCtrl : votre compte Discord, vos messages et paramètres Discord restent chez Discord.</string>
     <string name="backup_save_sub">Options de notifications, de discussion, d\'apparence et de confidentialité</string>
