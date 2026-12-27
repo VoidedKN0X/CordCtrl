@@ -43,9 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,6 +79,7 @@ import com.vknxworks.cordctrl.data.discord.Message
 import com.vknxworks.cordctrl.data.discord.Perms
 import com.vknxworks.cordctrl.data.discord.ReplyTo
 import com.vknxworks.cordctrl.data.discord.Snowflake
+import com.vknxworks.cordctrl.data.discord.Unsent
 import com.vknxworks.cordctrl.data.discord.Upload
 import com.vknxworks.cordctrl.data.discord.commandIndex
 import com.vknxworks.cordctrl.data.discord.edit
@@ -97,7 +96,6 @@ import com.vknxworks.cordctrl.ui.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonPrimitive
 
 /** What's being written in one channel (kept while its chat is open). */
 class ComposerState(val channel: Long) {
@@ -112,9 +110,6 @@ class ComposerState(val channel: Long) {
     var commands by mutableStateOf<List<Pair<Command, String>>?>(null)
     var cooldownUntil = 0L
     var picker by mutableStateOf(false)
-
-    /** Bumped to send what's in the field ("Try again" on a message that didn't go). */
-    var resend by mutableIntStateOf(0)
     var running by mutableStateOf<Pair<Command, String>?>(null)
 
     fun replyTo(m: Message) {
@@ -135,6 +130,14 @@ class ComposerState(val channel: Long) {
         val end = v.selection.end.coerceIn(0, v.text.length)
         val nt = v.text.substring(0, start) + t + v.text.substring(end)
         text = TextFieldValue(nt, TextRange(start + t.length))
+    }
+
+    /** A changed message that couldn't be saved: back into the field, unless something else is being written by now. */
+    fun takeBack(id: Long, typed: TextFieldValue, shown: List<Pair<String, String>>) {
+        if (text.text.isNotEmpty() || files.isNotEmpty() || reply != null || editing != null) return
+        editing = id
+        text = typed
+        tokens += shown
     }
 
     fun cancel() {
@@ -214,6 +217,8 @@ fun Composer(s: Session, state: ComposerState, onSent: () -> Unit) {
         }
         val reply = state.reply?.let { ReplyTo(it.id, it.channelId, guild, state.mention && it.author.id != s.me()) }
         val editing = state.editing
+        val typed = state.text
+        val tokens = state.tokens.toList()
         state.text = TextFieldValue("")
         state.files.clear()
         state.tokens.clear()
@@ -222,22 +227,17 @@ fun Composer(s: Session, state: ComposerState, onSent: () -> Unit) {
         if (slow > 0) state.cooldownUntil = now + slow * 1000L
         s.typingDone(channel)
         if (editing != null) {
-            s.scope.launch { runCatching { s.rest.edit(channel, editing, text) }.onFailure { ctx.toast(ctx.humanize(it)) } }
+            s.scope.launch {
+                runCatching { s.rest.edit(channel, editing, text) }.onFailure {
+                    state.takeBack(editing, typed, tokens)
+                    ctx.toast(ctx.humanize(it))
+                }
+            }
             return
         }
-        // Shown at once, greyed out until Discord confirms it.
-        val nonce = Snowflake.nonce()
-        st.addPending(Message(channelId = channel, guildId = guild, author = st.me, content = text, nonce = JsonPrimitive(nonce), kind = if (reply != null) 19 else 0))
-        s.emit(com.vknxworks.cordctrl.data.discord.Change.Messages(channel, com.vknxworks.cordctrl.data.discord.MsgChange.New(0)))
+        s.post(channel, Unsent(text, reply, files))
         onSent()
-        s.scope.launch {
-            runCatching { s.rest.send(channel, text, reply, files, emptyList(), false, nonce) }
-                .onSuccess { m -> m?.let { s.applyLocal("MESSAGE_CREATE", it.toJson()) } }
-                .onFailure { s.failed[nonce] = it; s.emit(com.vknxworks.cordctrl.data.discord.Change.Messages(channel, com.vknxworks.cordctrl.data.discord.MsgChange.Many)) }
-        }
     }
-
-    LaunchedEffect(state.resend) { if (state.resend > 0) send() }
 
     fun sendSticker(id: Long) {
         val reply = state.reply?.let { ReplyTo(it.id, it.channelId, guild, state.mention) }

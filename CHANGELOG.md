@@ -4,10 +4,13 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.1.7 (2026-12-26)
+## v0.1.7 (2026-12-27)
 
 ### Fixed
 - **A proxy, a VPN or a hotel's Wi-Fi that answers "401" no longer signs you out.** CordCtrl took that for Discord's answer and deleted the sign-in from the phone. Now only Discord's own refusal does that.
+- **"Try again" sends a message that didn't go exactly as it was,** with its files and its reply. Before, its text was put into the message field and sent together with what you were just typing there; while you were changing another message, that one was replaced by both; and the files and the reply were lost.
+- A message that didn't go stays in the chat until you send it again or delete it, also when CordCtrl was in the background or connected anew. It is gone when CordCtrl is closed.
+- When a change to a message can't be saved, your text comes back into the field, unless you are writing something else by then.
 - Holding the first line of a message opened its writer's profile instead of the menu with "Delete" and "Copy text".
 - With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
 - A setting that can't be saved, for example because the phone's storage is full, says so. Before, the switch only jumped back.

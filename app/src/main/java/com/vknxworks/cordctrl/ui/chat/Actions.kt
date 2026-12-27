@@ -200,21 +200,22 @@ fun MessageActions(s: Session, m: Message, state: ComposerState?, saveFile: (Str
 
 /** A message that didn't go: retry or delete. */
 @Composable
-fun PendingMenu(s: Session, m: Message, state: ComposerState, onSend: () -> Unit, onDismiss: () -> Unit) {
+fun PendingMenu(s: Session, m: Message, onSent: () -> Unit, onDismiss: () -> Unit) {
     val nonce = m.nonceStr() ?: return
-    val unsure = remember(nonce) { s.failed[nonce] is ApiError.NoAnswer }
+    val unsure = remember(nonce) { s.store.unsent[nonce]?.error is ApiError.NoAnswer }
     MenuSheet(stringResource(if (unsure) R.string.maybe_sent_title else R.string.not_sent_title), onDismiss) {
         SheetAction(stringResource(R.string.try_again), Icons.Outlined.Refresh, onClick = {
             onDismiss()
-            s.store.removePending(m.channelId, nonce)
-            s.failed.remove(nonce)
-            state.insert(m.content)
-            onSend()
+            // As it was, with its reply and files; what is being written now stays where it is.
+            s.store.unsent[nonce]?.let { out ->
+                s.store.removePending(m.channelId, nonce)
+                s.post(m.channelId, out.copy(error = null))
+                onSent()
+            }
         })
         SheetAction(stringResource(R.string.delete), Icons.Outlined.Delete, CtrlColors.Error, onClick = {
             onDismiss()
             s.store.removePending(m.channelId, nonce)
-            s.failed.remove(nonce)
             s.emit(Change.Messages(m.channelId, com.vknxworks.cordctrl.data.discord.MsgChange.Many))
         })
     }

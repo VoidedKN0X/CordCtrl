@@ -3,7 +3,6 @@ package com.vknxworks.cordctrl.data
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import com.vknxworks.cordctrl.data.discord.ConnState
 import com.vknxworks.cordctrl.data.discord.Change
 import com.vknxworks.cordctrl.data.discord.ClientInfo
@@ -14,11 +13,14 @@ import com.vknxworks.cordctrl.data.discord.Notify
 import com.vknxworks.cordctrl.data.discord.Proto
 import com.vknxworks.cordctrl.data.discord.Rest
 import com.vknxworks.cordctrl.data.discord.Snowflake
+import com.vknxworks.cordctrl.data.discord.MsgChange
 import com.vknxworks.cordctrl.data.discord.Store
+import com.vknxworks.cordctrl.data.discord.Unsent
 import com.vknxworks.cordctrl.data.discord.ack
 import com.vknxworks.cordctrl.data.discord.idOf
 import com.vknxworks.cordctrl.data.discord.jsonOf
 import com.vknxworks.cordctrl.data.discord.logout
+import com.vknxworks.cordctrl.data.discord.send
 import com.vknxworks.cordctrl.data.discord.settingsProto
 import com.vknxworks.cordctrl.data.discord.typing
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -34,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The signed-in session: the REST client and the Gateway, the state they build (applied on the main thread, so screens
@@ -61,9 +64,6 @@ class Session(
     /** Every change, for screens that follow one channel precisely. */
     val changes = MutableSharedFlow<Change>(extraBufferCapacity = 512)
     val conn = MutableStateFlow<ConnState>(ConnState.Connecting)
-
-    /** Messages that didn't go (by nonce): why, shown under them until retried or deleted. */
-    val failed = mutableStateMapOf<String, Throwable>()
 
     private var gateway: Gateway? = null
     var viewing: Long? = null
@@ -359,5 +359,17 @@ class Session(
     fun applyLocal(name: String, data: JsonElement) {
         for (c in store.apply(name, data)) changes.tryEmit(c)
         bump()
+    }
+
+    /** Sends a message. It shows at once, greyed out until Discord confirms it; one that didn't go is kept whole. */
+    fun post(channel: Long, out: Unsent) {
+        val nonce = Snowflake.nonce()
+        store.addPending(Message(channelId = channel, guildId = store.channels[channel]?.guildId, author = store.me, content = out.text, nonce = JsonPrimitive(nonce), kind = if (out.reply != null) 19 else 0))
+        emit(Change.Messages(channel, MsgChange.New(0)))
+        scope.launch {
+            runCatching { rest.send(channel, out.text, out.reply, out.files, emptyList(), out.silent, nonce) }
+                .onSuccess { m -> m?.let { applyLocal("MESSAGE_CREATE", it.toJson()) } }
+                .onFailure { if (store.keepUnsent(channel, nonce, out.copy(error = it))) emit(Change.Messages(channel, MsgChange.Many)) }
+        }
     }
 }

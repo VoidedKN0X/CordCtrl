@@ -37,6 +37,9 @@ data class Upload(val filename: String, val data: ByteArray, var spoiler: Boolea
 /** What a new message replies to. */
 data class ReplyTo(val messageId: Long, val channelId: Long, val guildId: Long?, val mention: Boolean)
 
+/** A message of ours, whole: sent, and when it didn't go ([error]: why) sent again exactly as it was. */
+data class Unsent(val text: String, val reply: ReplyTo? = null, val files: List<Upload> = emptyList(), val silent: Boolean = false, val error: Throwable? = null)
+
 data class SearchPage(val total: Long, val messages: List<Message>)
 
 data class ThreadPage(val threads: List<Channel>, val firstMessages: List<Message>, val hasMore: Boolean, val total: Long)
