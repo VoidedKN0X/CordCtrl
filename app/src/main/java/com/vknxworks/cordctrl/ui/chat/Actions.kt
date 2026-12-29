@@ -195,10 +195,12 @@ fun MessageActions(s: Session, m: Message, state: ComposerState?, saveFile: (Str
             val read = st.readStates.getOrPut(channel) { ReadState(id = channel) }
             val was = read.lastMessageId
             read.lastMessageId = before
+            s.keptUnread += channel
             s.emit(Change.Unread(channel))
             s.scope.launch {
                 runCatching { s.rest.markUnread(channel, before, 0) }.onFailure {
                     if (it is CancellationException) throw it   // signed out, or another account, while it was on its way
+                    s.keptUnread -= channel
                     // Not taken: as it was, unless the channel was read on meanwhile.
                     if (st.readStates[channel]?.lastMessageId == before) {
                         st.readStates[channel]?.lastMessageId = was
