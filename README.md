@@ -87,7 +87,7 @@ If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X
 
 | Permission | What CordCtrl uses it for |
 | --- | --- |
-| Full network access | Talking to Discord (discord.com, its Gateway, CDN and media proxy). Nothing else: no analytics, no other servers. |
+| Full network access | Talking to Discord (discord.com, its Gateway, CDN and media proxy), and hCaptcha when Discord asks for a CAPTCHA. Nothing else: no analytics, no other servers. |
 | View network connections | Reconnecting at once when the phone gets a network back, and "Load pictures: not on mobile data". |
 | Show notifications | Notifications for the messages your Discord settings say should notify, and incoming DM calls. Asked for after you sign in. |
 | Run foreground service (special use) | **Run in the background:** Discord has no push service for other apps, so CordCtrl keeps its own connection open while you're away; Android only allows that from a foreground service, whose quiet notification shows while it runs. Off: no service at all. |
@@ -130,7 +130,7 @@ Turn it on under **Settings > Privacy and security > App lock** (tap your pictur
 
 ## Privacy
 
-**Telemetry-free.** CordCtrl has no analytics, crash reporting, usage stats or tracking of any kind, and talks to nobody but Discord. Every build checks that the app has no Google libraries.
+**Telemetry-free.** CordCtrl has no analytics, crash reporting, usage stats or tracking of any kind, and talks to nobody but Discord (and hCaptcha, only when Discord asks for a CAPTCHA, to show it). Every build checks that the app has no Google libraries.
 
 - **Your password never reaches CordCtrl.** You sign in on Discord's own page (in a web view whose cookies and storage are wiped before and after) or with a QR code; CordCtrl keeps only the sign-in token Discord hands out, sealed on the phone (AES-256-GCM, with a key protected by the phone's secure hardware). Signing out asks Discord to end that sign-in.
 - **Nothing about your Discord account is stored** besides that token: servers, messages and settings come from Discord each time and live in memory only (messages of channels you're not looking at are dropped when you leave the app). Pictures are cached on the phone and deleted when you sign out.
