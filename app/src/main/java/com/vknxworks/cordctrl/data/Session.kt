@@ -23,6 +23,7 @@ import com.vknxworks.cordctrl.data.discord.logout
 import com.vknxworks.cordctrl.data.discord.send
 import com.vknxworks.cordctrl.data.discord.settingsProto
 import com.vknxworks.cordctrl.data.discord.typing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -312,6 +313,7 @@ class Session(
         showStatus(status, status, custom)
         scope.launch {
             runCatching { rest.settingsProto(b64) }.onFailure {
+                if (it is CancellationException) throw it   // signed out, or another account, while it was on its way
                 // Not taken: the one from before again, unless it was changed once more meanwhile.
                 if (store.settings.status == status && store.settings.customStatus == custom) showStatus(was, wasSet, wasCustom)
                 failed(it)
