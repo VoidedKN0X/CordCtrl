@@ -344,7 +344,7 @@ class Session(
                 idle = false
                 presenceNow(false)
             }
-            viewing?.let { ack(it) }
+            viewing?.let { if (it in keptUnread) app.notifier.withdraw(it) else ack(it) }
             return
         }
         if (hiddenAt == null) {
