@@ -132,18 +132,33 @@ class ComposerState(val channel: Long) {
         text = TextFieldValue(nt, TextRange(start + t.length))
     }
 
-    /** A changed message that couldn't be saved: back into the field, unless something else is being written by now. */
-    fun takeBack(id: Long, typed: TextFieldValue, shown: List<Pair<String, String>>) {
-        if (text.text.isNotEmpty() || files.isNotEmpty() || reply != null || editing != null) return
-        editing = id
-        text = typed
-        tokens += shown
+    private class Failed(val id: Long, val typed: TextFieldValue, val shown: List<Pair<String, String>>)
+
+    /** Changes that couldn't be saved while something else was being written: they come back once that is sent or left. */
+    private val later = ArrayDeque<Failed>()
+
+    /** A changed message that couldn't be saved: back into the field. False: later, something else is being written by now. */
+    fun takeBack(id: Long, typed: TextFieldValue, shown: List<Pair<String, String>>): Boolean {
+        later.removeAll { it.id == id }
+        later += Failed(id, typed, shown)
+        return nextChange()
+    }
+
+    /** The field is free: the next change that couldn't be saved. */
+    fun nextChange(): Boolean {
+        if (text.text.isNotEmpty() || files.isNotEmpty() || reply != null || editing != null) return false
+        val c = later.removeFirstOrNull() ?: return false
+        editing = c.id
+        text = c.typed
+        tokens += c.shown
+        return true
     }
 
     fun cancel() {
         if (editing != null) text = TextFieldValue("")
         reply = null
         editing = null
+        nextChange()
     }
 }
 
@@ -229,14 +244,15 @@ fun Composer(s: Session, state: ComposerState, onSent: () -> Unit) {
         if (editing != null) {
             s.scope.launch {
                 runCatching { s.rest.edit(channel, editing, text) }.onFailure {
-                    state.takeBack(editing, typed, tokens)
-                    ctx.toast(ctx.humanize(it))
-                }
+                    val back = state.takeBack(editing, typed, tokens)
+                    ctx.toast(if (back) ctx.humanize(it) else texts.getString(R.string.change_comes_back))
+                }.onSuccess { state.nextChange() }
             }
             return
         }
         s.post(channel, Unsent(text, reply, files))
         onSent()
+        state.nextChange()
     }
 
     fun sendSticker(id: Long) {

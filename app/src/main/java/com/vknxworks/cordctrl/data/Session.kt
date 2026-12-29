@@ -302,14 +302,29 @@ class Session(
         send(8, Gateway.requestMembers(guild, query, Snowflake.nonce()))
     }
 
-    /** Sets your status (online, idle, dnd, invisible) and custom status, everywhere (settings) and for this session. */
-    fun setStatus(status: String, custom: Proto.CustomStatus?) {
+    /**
+     * Sets your status (online, idle, dnd, invisible) and custom status, everywhere (settings) and for this session.
+     * Refused: the one from before is back, and [failed] gets why.
+     */
+    fun setStatus(status: String, custom: Proto.CustomStatus?, failed: (Throwable) -> Unit) {
         val b64 = Proto.encodeStatus(store.settings.rawStatus, status, custom)
+        val (was, wasSet, wasCustom) = Triple(store.status, store.settings.status, store.settings.customStatus)
+        showStatus(status, status, custom)
+        scope.launch {
+            runCatching { rest.settingsProto(b64) }.onFailure {
+                // Not taken: the one from before again, unless it was changed once more meanwhile.
+                if (store.settings.status == status && store.settings.customStatus == custom) showStatus(was, wasSet, wasCustom)
+                failed(it)
+            }
+        }
+    }
+
+    /** The status, the one in the settings and the custom one: here and for this session. */
+    private fun showStatus(status: String, set: String?, custom: Proto.CustomStatus?) {
         store.status = status
-        store.settings = store.settings.copy(status = status, customStatus = custom)
+        store.settings = store.settings.copy(status = set, customStatus = custom)
         idle = false
         send(3, Gateway.presence(status, false, 0, custom?.let { customActivity(it) }))
-        scope.launch { runCatching { rest.settingsProto(b64) } }
         emit(Change.Settings)
     }
 

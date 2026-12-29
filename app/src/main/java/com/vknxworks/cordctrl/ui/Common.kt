@@ -115,7 +115,8 @@ fun Context.humanize(e: Throwable): String = when (e) {
         e.text.isNotEmpty() -> e.text
         else -> getString(R.string.err_discord_answered, e.status)
     }
-    else -> e.message?.substringBefore(" for url")?.takeIf { it.isNotBlank() } ?: getString(R.string.err_something)
+    // Android's own words are English and for developers.
+    else -> getString(R.string.err_something)
 }
 
 fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()

@@ -126,7 +126,7 @@ fun rememberSaveFile(s: Session?): (String, String) -> Unit {
                 }
                 withContext(Dispatchers.IO) { app.contentResolver.openOutputStream(uri, "wt")?.use { out -> f.inputStream().use { it.copyTo(out) } } ?: error("no stream") }
             }
-            withContext(Dispatchers.Main) { if (ok.isSuccess) app.toast(R.string.saved) else app.toast(app.humanize(ok.exceptionOrNull()!!)) }
+            withContext(Dispatchers.Main) { if (ok.isSuccess) app.toast(R.string.saved) else app.toast(ok.exceptionOrNull().let { if (it is ApiError) app.humanize(it) else app.getString(R.string.backup_save_failed) }) }
         }
     }
     return { url, name ->
@@ -191,9 +191,20 @@ fun MessageActions(s: Session, m: Message, state: ComposerState?, saveFile: (Str
             onDismiss()
             // The message before this one becomes the last one read.
             val before = m.id - 1
-            st.readStates.getOrPut(channel) { ReadState(id = channel) }.lastMessageId = before
+            val read = st.readStates.getOrPut(channel) { ReadState(id = channel) }
+            val was = read.lastMessageId
+            read.lastMessageId = before
             s.emit(Change.Unread(channel))
-            s.scope.launch { runCatching { s.rest.markUnread(channel, before, 0) } }
+            s.scope.launch {
+                runCatching { s.rest.markUnread(channel, before, 0) }.onFailure {
+                    // Not taken: as it was, unless the channel was read on meanwhile.
+                    if (st.readStates[channel]?.lastMessageId == before) {
+                        st.readStates[channel]?.lastMessageId = was
+                        s.emit(Change.Unread(channel))
+                    }
+                    ctx.toast(ctx.humanize(it))
+                }
+            }
         })
         m.thread?.let { th -> SheetAction(stringResource(R.string.open_thread), Icons.Outlined.AccountTree, onClick = { onDismiss(); nav.navigate(ChatRoute(th.id)) }) }
         m.attachments.firstOrNull()?.let { a -> SheetAction(stringResource(R.string.save_attachment), Icons.Outlined.Download, onClick = { onDismiss(); saveFile(a.url, a.filename) }) }

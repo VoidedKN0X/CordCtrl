@@ -80,6 +80,7 @@ import com.vknxworks.cordctrl.ui.nav.SettingsRoute
 import com.vknxworks.cordctrl.ui.screens.Chips
 import com.vknxworks.cordctrl.ui.session
 import com.vknxworks.cordctrl.ui.statusColor
+import com.vknxworks.cordctrl.ui.humanize
 import com.vknxworks.cordctrl.ui.statusName
 import com.vknxworks.cordctrl.ui.theme.CtrlColors
 import com.vknxworks.cordctrl.ui.theme.CtrlType
@@ -212,7 +213,7 @@ private fun StatusSheet(s: Session, onDismiss: () -> Unit) {
                 ctx.statusName(st), subtitle = statusHint(st), divider = i > 0, bold = st == s.store.status,
                 leading = { Box(Modifier.size(14.dp).clip(CircleShape).background(statusColor(st))) },
                 onClick = {
-                    s.setStatus(st, s.store.settings.customStatus)
+                    s.setStatus(st, s.store.settings.customStatus) { ctx.toast(ctx.humanize(it)) }
                     onDismiss()
                 },
             )
@@ -223,6 +224,7 @@ private fun StatusSheet(s: Session, onDismiss: () -> Unit) {
 /** Editing your custom status (text, an emoji, how long). */
 @Composable
 private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     val cur = s.store.settings.customStatus ?: Proto.CustomStatus()
     var emoji by remember { mutableStateOf(cur.emojiName) }
     var text by remember { mutableStateOf(cur.text) }
@@ -242,13 +244,13 @@ private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
             PillButton(stringResource(R.string.save), {
                 val expires = if (clearAfter > 0) Snowflake.nowMs() + clearAfter * 60_000L else 0
                 val cs = Proto.CustomStatus(text = text, emojiName = emoji, expiresAtMs = expires)
-                s.setStatus(s.store.status, if (cs.text.isEmpty() && cs.emojiName.isEmpty()) null else cs)
+                s.setStatus(s.store.status, if (cs.text.isEmpty() && cs.emojiName.isEmpty()) null else cs) { ctx.toast(ctx.humanize(it)) }
                 onDismiss()
             }, Modifier.fillMaxWidth())
             Text(
                 stringResource(R.string.clear_status), style = MaterialTheme.typography.labelLarge, color = CtrlColors.Muted,
                 modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(12.dp)).clickable {
-                    s.setStatus(s.store.status, null)
+                    s.setStatus(s.store.status, null) { ctx.toast(ctx.humanize(it)) }
                     onDismiss()
                 }.padding(12.dp),
             )
