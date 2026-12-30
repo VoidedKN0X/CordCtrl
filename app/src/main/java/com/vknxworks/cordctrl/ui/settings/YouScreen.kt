@@ -1,5 +1,6 @@
 package com.vknxworks.cordctrl.ui.settings
 
+import com.vknxworks.cordctrl.ui.components.textLines
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -141,7 +142,7 @@ fun YouScreen() {
             if (s != null && st != null && st.ready) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     UserAvatar(st.me, 96.dp, st.status)
-                    Text(st.me.displayName(), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(st.me.displayName(), style = MaterialTheme.typography.headlineSmall, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
                     Text(st.me.tag(), style = CtrlType.Data, color = CtrlColors.Muted)
                 }
                 Group(stringResource(R.string.status)) {
@@ -230,7 +231,7 @@ private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(cur.text) }
     var clearAfter by remember { mutableIntStateOf(0) }
     CtrlBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.custom_status), style = MaterialTheme.typography.titleLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CtrlTextField(emoji, { emoji = it.take(8) }, Modifier.width(76.dp), placeholder = { Text("🙂") }, singleLine = true)

@@ -4,6 +4,17 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.9 (2026-12-30)
+
+CHECKED
+
+### Fixed
+- **Scrolling up in a chat keeps loading older messages when a new one comes in meanwhile.** Before, the new message called that load off, an error could show, and scrolling up loaded nothing more until the chat was opened again.
+- Switching between active and archived threads and posts while they load no longer shows an error.
+- **"Custom status" shows every choice for when it clears.** 1 hour, 4 hours and today had no room on the line and couldn't be seen or tapped.
+- **With large text or the phone on its side, menus at the bottom of the screen scroll to their last row,** such as a voice channel's and "Custom status".
+- With large text, names of chats, channels and people, and settings, get more lines instead of ending in dots.
+
 ## v0.1.8 (2026-12-29)
 
 Checked before this release was published, with a made-up Discord server; nothing went to Discord itself. On a Samsung Galaxy S9 and on an Android emulator, each with a build like the released one except that it can only reach the made-up server. On the Galaxy S9: updated from 0.1.7 with the app lock on, the PIN and the sign-in were kept; the lock was turned off and on again; a status the server took stayed, a refused one went back with the reason; "Mark unread" at the newest message of an open chat stayed unread. On the emulator: a change the server refused while something else was being typed waited and came back into the field (0.1.7 lost it); a refused custom status was taken back (0.1.7 kept showing it, also after a new start); ten cold starts each opened a short chat at its newest message (0.1.7: eight of ten); "Mark unread" stayed after CordCtrl had been in the background, after the connection had dropped, when others wrote and after looking at a profile (0.1.7: read again in the same second); it ended with a message of your own, with opening the chat again and with opening it from a search result; a picture saved to a new file was whole, also when Android had ended CordCtrl while the place was being chosen, and it replaced an earlier file of the same name whole; with the server switched off meanwhile CordCtrl gave the reason and left no empty file; the letters in the status bar with a sheet open while the phone changed from dark to light; the pages and the question for signing out upright and on its side, in normal and in the largest text, the question also in German, French and Dutch. **Not tried:** Discord itself, a real finger, a phone with full storage, and on the Galaxy S9 everything named here for the emulator only.
