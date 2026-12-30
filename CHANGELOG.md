@@ -6,12 +6,12 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.1.9 (2026-12-30)
 
-CHECKED
+Checked before this release was published, with test copies that can't use the internet and a made-up server on a computer, and without a crash of CordCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 0.1.8 with the app lock on, where the PIN and the sign-in were kept; a message sent; the app lock turned off and on again, each with a restart; a chat at the largest text upright, and on its side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the menus, lists and questions open. Scrolling up in a chat while a new message comes in was tried there with 0.1.8 and 0.1.9, with a server that answers slowly, as were the choices of "Custom status" at the normal text size. **Not tried:** a real Discord account, and a real finger.
 
 ### Fixed
-- **Scrolling up in a chat keeps loading older messages when a new one comes in meanwhile.** Before, the new message called that load off, an error could show, and scrolling up loaded nothing more until the chat was opened again.
+- **Scrolling up in a chat keeps loading older messages when a new one comes in meanwhile.** Before, the new message called that load off: what the server sent was thrown away, so that nothing older appeared, and an error could show.
 - Switching between active and archived threads and posts while they load no longer shows an error.
-- **"Custom status" shows every choice for when it clears.** 1 hour, 4 hours and today had no room on the line and couldn't be seen or tapped.
+- **"Custom status" shows every choice for when it clears.** The last ones, such as "4 hours" and "Today", were squeezed into narrow strips at the edge, and with large text they had no room at all.
 - **With large text or the phone on its side, menus at the bottom of the screen scroll to their last row,** such as a voice channel's and "Custom status".
 - With large text, names of chats, channels and people, and settings, get more lines instead of ending in dots.
 
