@@ -1,5 +1,7 @@
 package com.vknxworks.cordctrl.ui.signin
 
+import com.vknxworks.cordctrl.ui.components.keyboardOnItsSide
+import androidx.compose.foundation.layout.imePadding
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Message
@@ -200,9 +202,9 @@ fun WebSignInScreen() {
             trying = false
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(stringResource(R.string.sign_in_discord))
-        Text(status, style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp))
+    Column(Modifier.fillMaxSize().imePadding()) {
+        if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding()) else ScreenTopBar(stringResource(R.string.sign_in_discord))
+        if (!keyboardOnItsSide()) Text(status, style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp))
         AndroidView(
             factory = { context ->
                 WebView(context).apply {
