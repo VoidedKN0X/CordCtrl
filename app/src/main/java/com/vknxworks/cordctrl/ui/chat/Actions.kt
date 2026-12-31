@@ -1,5 +1,7 @@
 package com.vknxworks.cordctrl.ui.chat
 
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.vknxworks.cordctrl.data.discord.ApiError
 import android.content.Context
 import android.net.Uri
@@ -269,6 +271,7 @@ sealed interface Picked {
 }
 
 /** The emoji picker: your servers' custom emoji, every Unicode emoji by category, search, and (when writing) stickers. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmojiPickerSheet(s: Session, channel: Long, withStickers: Boolean, onDismiss: () -> Unit, onPick: (Picked) -> Unit) {
     val ctx: Context = LocalContext.current
@@ -286,7 +289,7 @@ fun EmojiPickerSheet(s: Session, channel: Long, withStickers: Boolean, onDismiss
     }
     var cat by remember { mutableStateOf(cats.first().first) }
     var q by remember { mutableStateOf("") }
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().height(520.dp).navigationBarsPadding().padding(horizontal = 12.dp)) {
             CtrlTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.find_emoji)) }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true)
             if (q.isBlank()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

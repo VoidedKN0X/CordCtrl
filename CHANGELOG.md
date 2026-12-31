@@ -4,6 +4,12 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.11 (2026-12-31)
+
+### Fixed
+- **With the phone on its side, what you type to find an emoji can be read.** The panel was half open then, with the keyboard over its field; it opens to its full height now.
+- **A status of your own that ends at a set time keeps that time when you change its text.** Before, saving it again made it stay for good. "Today" ends at midnight now, not 24 hours later, and an emoji of a server stays with it.
+
 ## v0.1.10 (2026-12-31)
 
 Checked before this release was published, with made-up servers and messages, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.9 with the app lock on, where the PIN opened the app and the sign-in was kept; a message sent; a chat scrolled up; and the app lock turned off and on again, with a restart after each. **On an Android emulator:** "Are you human?" in English at the normal and in German at the largest text, upright and on its side, where "Cancel" could be reached and closed it; with 0.1.9 it was out of reach on its side in both. A custom status, a new post and a command's text typed with the keyboard open, in English upright and on its side, and in German with the largest text on its side: the typed word could be read above the keyboard. The searches were read the same way on their side. A message in a chat, typed on its side in English at the normal and in German and French at the largest text, could be read, and the chat's title came back with the word still there when the keyboard closed; in 0.1.9, in German at the largest text, the field was only a strip and the word could not be read. In a new post, "Post" stood above the keyboard with the phone upright, and behind it in 0.1.9. Thirteen settings of CordCtrl and four of a server's notifications were changed and were still so after a restart; the status "Idle" too; and a custom status with an end time was set and cleared. **Not tried:** a real Discord account, a real "Are you human?" question, the fingerprint, and a real finger.
