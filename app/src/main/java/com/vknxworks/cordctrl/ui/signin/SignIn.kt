@@ -10,14 +10,14 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vknxworks.cordctrl.ui.common.AccountUnreadable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,13 +52,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.cordctrl.R
 import com.vknxworks.cordctrl.container
 import com.vknxworks.cordctrl.data.discord.Captcha
@@ -65,6 +69,7 @@ import com.vknxworks.cordctrl.data.discord.QrCode
 import com.vknxworks.cordctrl.data.discord.RemoteAuth
 import com.vknxworks.cordctrl.data.discord.User
 import com.vknxworks.cordctrl.ui.UserAvatar
+import com.vknxworks.cordctrl.ui.common.AccountUnreadable
 import com.vknxworks.cordctrl.ui.components.CtrlButton
 import com.vknxworks.cordctrl.ui.components.CtrlSecondaryButton
 import com.vknxworks.cordctrl.ui.components.Group
@@ -356,28 +361,51 @@ function go(){
 <script src="https://js.hcaptcha.com/1/api.js?render=explicit&onload=go" async defer></script>
 </head><body><div id="box"></div></body></html>"""
     }
+    // The same page goes on when the phone is turned.
+    val web = remember(html) {
+        movableContentOf {
+            AndroidView(factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    addJavascriptInterface(object {
+                        @JavascriptInterface
+                        fun post(token: String) {
+                            post { onAnswer(token) }
+                        }
+                    }, "cord")
+                    loadDataWithBaseURL("${container.endpoints.web}/", html, "text/html", "utf-8", null)
+                }
+            }, onRelease = { it.destroy() }, modifier = Modifier.fillMaxSize())
+        }
+    }
+    val low = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     Dialog(onDismissRequest = { onAnswer(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp)).background(CtrlColors.Surface).padding(16.dp)) {
+        val frame = Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp)).background(CtrlColors.Surface).padding(16.dp)
+        val words: @Composable () -> Unit = {
             Text(stringResource(R.string.are_you_human), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.captcha_why), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
-            Spacer(Modifier.size(8.dp))
-            Box(Modifier.fillMaxWidth().height(520.dp)) {
-                AndroidView(factory = { context ->
-                    WebView(context).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.allowFileAccess = false
-                        addJavascriptInterface(object {
-                            @JavascriptInterface
-                            fun post(token: String) {
-                                post { onAnswer(token) }
-                            }
-                        }, "cord")
-                        loadDataWithBaseURL("${container.endpoints.web}/", html, "text/html", "utf-8", null)
-                    }
-                }, onRelease = { it.destroy() }, modifier = Modifier.fillMaxSize())
+        }
+        val cancel: @Composable (Modifier) -> Unit = {
+            TextButton(onClick = { onAnswer(null) }, modifier = it) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) }
+        }
+        if (low) {
+            // Beside each other on a phone on its side: one below the other, "Cancel" was out of reach.
+            Row(frame, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { words() }
+                    cancel(Modifier.align(Alignment.End))
+                }
+                Box(Modifier.weight(1.5f).fillMaxHeight()) { web() }
             }
-            TextButton(onClick = { onAnswer(null) }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) }
+        } else {
+            Column(frame) {
+                words()
+                Spacer(Modifier.size(8.dp))
+                Box(Modifier.fillMaxWidth().weight(1f, fill = false).height(520.dp)) { web() }
+                cancel(Modifier.align(Alignment.End))
+            }
         }
     }
 }

@@ -4,6 +4,11 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.10 (2026-12-31)
+
+### Fixed
+- **With the phone on its side, "Are you human?" shows "Cancel".** The question stood below the edge of the screen there; now the explanation stands beside it.
+
 ## v0.1.9 (2026-12-30)
 
 Checked before this release was published, with test copies that can't use the internet and a made-up server on a computer, and without a crash of CordCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 0.1.8 with the app lock on, where the PIN and the sign-in were kept; a message sent; the app lock turned off and on again, each with a restart; a chat at the largest text upright, and on its side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the menus, lists and questions open. Scrolling up in a chat while a new message comes in was tried there with 0.1.8 and 0.1.9, with a server that answers slowly, as were the choices of "Custom status" at the normal text size. **Not tried:** a real Discord account, and a real finger.
