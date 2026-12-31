@@ -1,5 +1,7 @@
 package com.vknxworks.cordctrl.ui.settings
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.vknxworks.cordctrl.ui.components.textLines
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -223,6 +225,7 @@ private fun StatusSheet(s: Session, onDismiss: () -> Unit) {
 }
 
 /** Editing your custom status (text, an emoji, how long). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -230,7 +233,7 @@ private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
     var emoji by remember { mutableStateOf(cur.emojiName) }
     var text by remember { mutableStateOf(cur.text) }
     var clearAfter by remember { mutableIntStateOf(0) }
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.custom_status), style = MaterialTheme.typography.titleLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {

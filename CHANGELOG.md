@@ -8,6 +8,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **With the phone on its side, "Are you human?" shows "Cancel".** The question stood below the edge of the screen there; now the explanation stands beside it.
+- **While you type a new post, a custom status or what a command asks for, the field stays above the keyboard.** The panel opens to its full height at once; half open, its lower part stayed behind the keyboard.
 
 ## v0.1.9 (2026-12-30)
 

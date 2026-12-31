@@ -1,5 +1,7 @@
 package com.vknxworks.cordctrl.ui.screens
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.vknxworks.cordctrl.ui.components.textLines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -205,6 +207,7 @@ private fun DisposableEffectView(s: Session, channel: Long) {
 }
 
 /** Writing a new forum post: a title, the first message and tags. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewPostSheet(s: Session, forum: Long, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -214,7 +217,7 @@ private fun NewPostSheet(s: Session, forum: Long, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val chosen = remember { mutableStateListOf<Long>() }
     var busy by remember { mutableStateOf(false) }
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.new_post), style = MaterialTheme.typography.titleLarge)
             CtrlTextField(title, { title = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.title)) }, singleLine = true)

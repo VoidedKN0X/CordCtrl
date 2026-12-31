@@ -31,8 +31,10 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -340,6 +342,7 @@ fun CommandsScreen(channel: Long) {
 }
 
 /** The form for a command's options (after picking a subcommand), then running it as the web client does. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommandForm(s: Session, channel: Long, cmd: Command, app: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -365,7 +368,7 @@ fun CommandForm(s: Session, channel: Long, cmd: Command, app: String, onDismiss:
     val st = s.store
     val guild = st.channels[channel]?.guildId
     var choosing by remember { mutableStateOf<CommandOption?>(null) }
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text("/${cmd.name} ${path.joinToString(" ")}".trim(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
             Text("${cmd.description} · $app", style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = 24.dp))
