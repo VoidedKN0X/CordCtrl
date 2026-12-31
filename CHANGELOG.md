@@ -8,7 +8,8 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **With the phone on its side, "Are you human?" shows "Cancel".** The question stood below the edge of the screen there; now the explanation stands beside it.
-- **While you type a new post, a custom status or what a command asks for, the field stays above the keyboard.** The panel opens to its full height at once; half open, its lower part stayed behind the keyboard.
+- **While you type a new post, "Post" stays in sight above the keyboard.** Its panel opens to its full height at once. Before, with the phone upright, the keyboard covered "Post", the tags and a part of the message.
+- **With large text and the phone on its side, what you type in a chat can be read.** The keyboard left the message field only a strip of its height. The chat's title makes room for it while the keyboard is open.
 
 ## v0.1.9 (2026-12-30)
 

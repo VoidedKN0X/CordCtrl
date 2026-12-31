@@ -1,5 +1,6 @@
 package com.vknxworks.cordctrl.ui.chat
 
+import com.vknxworks.cordctrl.ui.components.keyboardOnItsSide
 import com.vknxworks.cordctrl.ui.components.textLines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -349,34 +350,36 @@ fun ChatScreen(channel: Long, around: Long) {
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        // The header: #name or the person (with their status), and the topic.
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Gutter, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
-            Spacer(Modifier.width(10.dp))
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { info = true }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (ch.kind == ChannelType.DM) {
-                    ch.recipientIds.firstOrNull()?.let { st.user(it) }?.let { UserAvatar(it, 30.dp, st.statusOf(it.id)) }
-                } else if (!ch.isPrivate()) Icon(channelIcon(ch), null, Modifier.size(20.dp), tint = CtrlColors.Muted)
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(st.channelName(channel), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
-                    val sub = when {
-                        !ch.topic.isNullOrEmpty() -> com.vknxworks.cordctrl.data.discord.Markdown.plain(com.vknxworks.cordctrl.data.discord.Markdown.parse(ch.topic), st.names(guild))
-                        ch.kind == ChannelType.DM -> ch.recipientIds.firstOrNull()?.let { ctx.statusName(st.statusOf(it)) }
-                        ch.kind == ChannelType.GROUP_DM -> ctx.pl(ch.recipientIds.size + 1L, R.string.n_members_one, R.string.n_members_other)
-                        else -> null
+        // The header: #name or the person (with their status), and the topic. Its room goes to the message while the keyboard is open on a phone on its side.
+        if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding()) else {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Gutter, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
+                Spacer(Modifier.width(10.dp))
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { info = true }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (ch.kind == ChannelType.DM) {
+                        ch.recipientIds.firstOrNull()?.let { st.user(it) }?.let { UserAvatar(it, 30.dp, st.statusOf(it.id)) }
+                    } else if (!ch.isPrivate()) Icon(channelIcon(ch), null, Modifier.size(20.dp), tint = CtrlColors.Muted)
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(st.channelName(channel), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
+                        val sub = when {
+                            !ch.topic.isNullOrEmpty() -> com.vknxworks.cordctrl.data.discord.Markdown.plain(com.vknxworks.cordctrl.data.discord.Markdown.parse(ch.topic), st.names(guild))
+                            ch.kind == ChannelType.DM -> ch.recipientIds.firstOrNull()?.let { ctx.statusName(st.statusOf(it)) }
+                            ch.kind == ChannelType.GROUP_DM -> ctx.pl(ch.recipientIds.size + 1L, R.string.n_members_one, R.string.n_members_other)
+                            else -> null
+                        }
+                        if (sub != null) Text(sub.replace('\n', ' '), style = MaterialTheme.typography.labelSmall, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                     }
-                    if (sub != null) Text(sub.replace('\n', ' '), style = MaterialTheme.typography.labelSmall, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                 }
-            }
-            Spacer(Modifier.width(8.dp))
-            if (guild != null) {
-                CtrlSquareButton(Icons.Outlined.Groups, stringResource(R.string.members), onClick = { nav.navigate(MembersRoute(channel)) })
                 Spacer(Modifier.width(8.dp))
+                if (guild != null) {
+                    CtrlSquareButton(Icons.Outlined.Groups, stringResource(R.string.members), onClick = { nav.navigate(MembersRoute(channel)) })
+                    Spacer(Modifier.width(8.dp))
+                }
+                CtrlSquareButton(Icons.Outlined.Search, stringResource(R.string.search), onClick = { nav.navigate(SearchRoute(channel)) })
             }
-            CtrlSquareButton(Icons.Outlined.Search, stringResource(R.string.search), onClick = { nav.navigate(SearchRoute(channel)) })
+            HorizontalDivider(color = CtrlColors.Outline)
         }
-        HorizontalDivider(color = CtrlColors.Outline)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 error != null && messages.isEmpty() -> ErrorView(error!!) { load(around.takeIf { it != 0L }) }
