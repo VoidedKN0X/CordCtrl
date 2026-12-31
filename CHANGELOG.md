@@ -6,9 +6,12 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.1.11 (2026-12-31)
 
+Checked before this release was published, with made-up servers and messages and a made-up sign-in page, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.10 with the app lock on, where the PIN opened the app and the sign-in was kept; a message sent; a chat scrolled up; and the app lock turned off and on again, with a restart after each. A word typed in every place where CordCtrl takes text (a chat, the emoji, the search, a new message, a new post's title and message, a command, your own status), upright in English and with the phone on its side in English at the normal and in German at the largest text: it could be read above the keyboard. The same on the sign-in page in English, where before, on its side, the keyboard covered half of the field. A status set for 4 hours was sent with the same end after its text was changed, "Today" with midnight, and "Don't clear" without an end. **On an Android emulator:** 0.1.10 with the phone on its side, in English at the normal and in German at the largest text: the word typed to find an emoji was half behind the keyboard. **Not tried:** a real Discord account and its own sign-in page, an emoji of a server in your own status, the fingerprint, and a real finger.
+
 ### Fixed
 - **With the phone on its side, what you type to find an emoji can be read.** The panel was half open then, with the keyboard over its field; it opens to its full height now.
 - **A status of your own that ends at a set time keeps that time when you change its text.** Before, saving it again made it stay for good. "Today" ends at midnight now, not 24 hours later, and an emoji of a server stays with it.
+- **With the phone on its side, what you type on Discord's sign-in page can be read.** The keyboard covered half of the field. The page now ends above the keyboard, and the app's title makes room for it.
 
 ## v0.1.10 (2026-12-31)
 
