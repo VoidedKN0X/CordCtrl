@@ -4,6 +4,14 @@ What changed in each CordCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.12 (2027-01-01)
+
+Checked before this release was published, with made-up servers and messages, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.11 with the app lock on, where a wrong PIN was refused and the right one opened the app. **On an Android emulator:** the tallest panel in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back; and a custom status whose time ran out. Not tried: a real Discord account and a real fingerprint.
+
+### Fixed
+- **A status of your own whose time is over is gone.** It stayed on the "You" page, and CordCtrl sent it again with the next change of your status.
+- **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. CordCtrl has the same kind of panel; a narrow strip above it stays free now.
+
 ## v0.1.11 (2026-12-31)
 
 Checked before this release was published, with made-up servers and messages and a made-up sign-in page, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.10 with the app lock on, where the PIN opened the app and the sign-in was kept; a message sent; a chat scrolled up; and the app lock turned off and on again, with a restart after each. A word typed in the places where CordCtrl takes text (a chat, the emoji, the search, a new message, a new post's title and message, a command, your own status), upright in English and with the phone on its side in English at the normal and in German at the largest text: it could be read above the keyboard. The same on the sign-in page in English, where before, on its side, the keyboard covered half of the field. A status set for 4 hours was sent with the same end after its text was changed, "Today" with midnight, and "Don't clear" without an end. **On an Android emulator:** 0.1.10 with the phone on its side, in English at the normal and in German at the largest text: the word typed to find an emoji was half behind the keyboard. **Not tried:** a real Discord account and its own sign-in page, an emoji of a server in your own status, the fingerprint, and a real finger.
