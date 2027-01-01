@@ -11,7 +11,7 @@ Checked before this release was published, with made-up servers and messages, wi
 ### Fixed
 - **A status of your own whose time is over is gone.** It stayed on the "You" page, and CordCtrl sent it again with the next change of your status.
 - **With large text on a phone on its side, the message field stays in sight above the keyboard.** When you answered a message with a file attached, the lines above the field pushed it behind the keyboard. Those lines scroll now.
-- **After you turn the phone on its side and back, the message field is where it belongs.** It slid down until the app was started again: the keyboard covered its lower part, and with three navigation buttons it lay behind them, where a tap on it left the app.
+- **After you turn the phone on its side and back, the message field is where it belongs.** In FluxCtrl, which has the same code, it slid down until the app was started again: the keyboard covered its lower part, and with three navigation buttons it lay behind them, where a tap on it left the app.
 - **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. CordCtrl has the same kind of panel; a narrow strip above it stays free now.
 
 ## v0.1.11 (2026-12-31)
