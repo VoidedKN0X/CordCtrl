@@ -6,10 +6,12 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.1.12 (2027-01-01)
 
-Checked before this release was published, with made-up servers and messages, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.11 with the app lock on, where a wrong PIN was refused and the right one opened the app. **On an Android emulator:** the tallest panel in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back; and a custom status whose time ran out. Not tried: a real Discord account and a real fingerprint.
+Checked before this release was published, with made-up servers and messages, with builds shrunk like the released one that could reach only a stand-in on the computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.1.11 with the app lock on, where a wrong PIN was refused and the right one opened the app. **On an Android emulator:** the tallest panel in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back; and a custom status whose time ran out; and a message typed on its side in English at normal text size and in German at the largest, plain, as an answer with a file, and with the list of names open; and the same field upright after a turn on its side and back. Not tried: a real Discord account and a real fingerprint.
 
 ### Fixed
 - **A status of your own whose time is over is gone.** It stayed on the "You" page, and CordCtrl sent it again with the next change of your status.
+- **With large text on a phone on its side, the message field stays in sight above the keyboard.** When you answered a message with a file attached, the lines above the field pushed it behind the keyboard. Those lines scroll now.
+- **The message field stays above the keyboard after you turn the phone on its side and back.** The keyboard covered the lower part of it until the app was started again.
 - **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. CordCtrl has the same kind of panel; a narrow strip above it stays free now.
 
 ## v0.1.11 (2026-12-31)
