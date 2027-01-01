@@ -149,6 +149,15 @@ class CoreTest {
     }
 
     @Test
+    fun aCustomStatusIsGoneAtItsEnd() {
+        fun with(end: Long) = Proto.Settings(customStatus = Proto.CustomStatus(text = "Out walking", expiresAtMs = end))
+        assertEquals("Out walking", with(0).customNow(5_000)?.text)
+        assertEquals("Out walking", with(5_001).customNow(5_000)?.text)
+        assertEquals(null, with(5_000).customNow(5_000))
+        assertEquals(null, Proto.Settings().customNow(5_000))
+    }
+
+    @Test
     fun foldersAndStatusRoundTrip() {
         val folders = listOf(Proto.Folder(77, "Games", 0x5865F2, listOf(1, 2)), Proto.Folder(null, null, null, listOf(3)))
         val s = Proto.decodeB64(Proto.encodeSettings(folders, "dnd"))!!

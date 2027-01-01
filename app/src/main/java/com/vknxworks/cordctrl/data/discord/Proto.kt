@@ -24,7 +24,10 @@ object Proto {
         val status: String? = null,
         val customStatus: CustomStatus? = null,
         val rawStatus: List<Field> = emptyList(),
-    )
+    ) {
+        /** Your custom status, unless its end has come: Discord keeps an ended one in the settings until an app takes it out. */
+        fun customNow(nowMs: Long = Snowflake.nowMs()): CustomStatus? = customStatus?.takeIf { it.expiresAtMs == 0L || it.expiresAtMs > nowMs }
+    }
 
     private class Reader(val b: ByteArray) {
         var i = 0

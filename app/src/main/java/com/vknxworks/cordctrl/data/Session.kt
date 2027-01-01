@@ -77,6 +77,7 @@ class Session(
     private val op8At = HashMap<Long, Long>()
     private var bumpPending = false
     private var idleJob: Job? = null
+    private var statusEndJob: Job? = null
 
     /** The Gateway is closed while CordCtrl is in the background without "Run in the background". */
     var paused = false
@@ -137,6 +138,7 @@ class Session(
                 }
                 for (c in list) changes.tryEmit(c)
                 bump()
+                if (ev.name == "READY" || ev.name == "USER_SETTINGS_PROTO_UPDATE") watchStatusEnd()
             }
         }
     }
@@ -167,6 +169,7 @@ class Session(
         gateway?.stop()
         gateway = null
         idleJob?.cancel()
+        statusEndJob?.cancel()
         scope.launch {
             delay(1500)
             scope.cancel()
@@ -332,6 +335,25 @@ class Session(
         idle = false
         send(3, Gateway.presence(status, false, 0, custom?.let { customActivity(it) }))
         emit(Change.Settings)
+        watchStatusEnd()
+    }
+
+    /** A custom status with an end: goes from the You page and from this session when it ends. */
+    private fun watchStatusEnd() {
+        statusEndJob?.cancel()
+        val end = store.settings.customNow()?.expiresAtMs?.takeIf { it != 0L } ?: return
+        statusEndJob = scope.launch {
+            // A minute at a time at most: this clock stands still while the phone sleeps.
+            while (true) {
+                val left = end - Snowflake.nowMs()
+                if (left <= 0) break
+                delay(left.coerceAtMost(60_000))
+            }
+            val own = store.settings.status ?: "online"
+            val away = idle && own == "online"
+            send(3, Gateway.presence(if (away) "idle" else own, away, if (away) Snowflake.nowMs() else 0, null))
+            emit(Change.Settings)
+        }
     }
 
     /** CordCtrl was shown or hidden. */
@@ -366,7 +388,7 @@ class Session(
         val status = store.settings.status ?: "online"
         if (status != "online") return
         val since = if (isIdle) Snowflake.nowMs() else 0
-        send(3, Gateway.presence(if (isIdle) "idle" else "online", isIdle, since, store.settings.customStatus?.let { customActivity(it) }))
+        send(3, Gateway.presence(if (isIdle) "idle" else "online", isIdle, since, store.settings.customNow()?.let { customActivity(it) }))
     }
 
     /** Your custom status as the presence activity Discord expects. */

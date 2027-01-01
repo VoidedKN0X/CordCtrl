@@ -155,7 +155,7 @@ fun YouScreen() {
                         leading = { Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(statusColor(st.status).copy(alpha = 0.25f)), contentAlignment = Alignment.Center) { Box(Modifier.size(14.dp).clip(CircleShape).background(statusColor(st.status))) } },
                         onClick = { statusSheet = true },
                     )
-                    val cs = st.settings.customStatus
+                    val cs = st.settings.customNow()
                     val csText = cs?.let { "${it.emojiName} ${it.text}".trim() }?.takeIf { it.isNotEmpty() }
                     GroupRow(stringResource(R.string.custom_status), csText ?: stringResource(R.string.set_custom_status), Icons.Outlined.EmojiEmotions, showChevron = true, onClick = { customSheet = true })
                 }
@@ -218,7 +218,7 @@ private fun StatusSheet(s: Session, onDismiss: () -> Unit) {
                 ctx.statusName(st), subtitle = statusHint(st), divider = i > 0, bold = st == s.store.status,
                 leading = { Box(Modifier.size(14.dp).clip(CircleShape).background(statusColor(st))) },
                 onClick = {
-                    s.setStatus(st, s.store.settings.customStatus) { ctx.toast(ctx.humanize(it)) }
+                    s.setStatus(st, s.store.settings.customNow()) { ctx.toast(ctx.humanize(it)) }
                     onDismiss()
                 },
             )
@@ -231,7 +231,7 @@ private fun StatusSheet(s: Session, onDismiss: () -> Unit) {
 @Composable
 private fun CustomStatusSheet(s: Session, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val cur = s.store.settings.customStatus ?: Proto.CustomStatus()
+    val cur = s.store.settings.customNow() ?: Proto.CustomStatus()
     var emoji by remember { mutableStateOf(cur.emojiName) }
     var text by remember { mutableStateOf(cur.text) }
     // A status that ends keeps its end until another one is chosen.
